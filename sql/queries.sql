@@ -23,8 +23,8 @@ SELECT s.name AS interaction_type, oa.scientific_name AS organism_a, ob.scientif
        COUNT(*) AS interaktionen
 FROM interaction i
 JOIN experimental_system s ON s.system_id = i.system_id
-JOIN gene ga ON ga.entrez_id = i.gene_a_id
-JOIN gene gb ON gb.entrez_id = i.gene_b_id
+JOIN v_gene ga ON ga.gene_id = i.gene_a_id
+JOIN v_gene gb ON gb.gene_id = i.gene_b_id
 JOIN organism oa ON oa.tax_id = ga.tax_id
 JOIN organism ob ON ob.tax_id = gb.tax_id
 GROUP BY s.evidence_level, s.name, oa.scientific_name, ob.scientific_name
@@ -38,7 +38,7 @@ FROM (
            RANK() OVER (PARTITION BY o.scientific_name ORDER BY COUNT(DISTINCT p.partner_id) DESC) AS rang
     FROM v_gi_pair p
     JOIN experimental_system s ON s.system_id = p.system_id AND s.evidence_level = 1
-    JOIN gene g     ON g.entrez_id = p.gene_id
+    JOIN v_gene g     ON g.gene_id = p.gene_id
     JOIN organism o ON o.tax_id = g.tax_id
     GROUP BY o.scientific_name, g.official_symbol
 )
@@ -51,8 +51,8 @@ WITH human AS (                    -- menschliche Paare mit den Orthologen des e
     SELECT /*+ MATERIALIZE */ DISTINCT p.gene_id AS h1, p.partner_id AS h2, p.system_id,
            o1.model_id AS m1, o1.model_tax
     FROM v_gi_pair p
-    JOIN gene g1 ON g1.entrez_id = p.gene_id    AND g1.tax_id = 9606
-    JOIN gene g2 ON g2.entrez_id = p.partner_id AND g2.tax_id = 9606
+    JOIN v_gene g1 ON g1.gene_id = p.gene_id    AND g1.tax_id = 9606
+    JOIN v_gene g2 ON g2.gene_id = p.partner_id AND g2.tax_id = 9606
     JOIN v_human_ortholog o1 ON o1.human_id = p.gene_id
     WHERE g1.official_symbol < g2.official_symbol
 ),
@@ -69,22 +69,22 @@ FROM mapped m
 JOIN v_gi_pair mp ON mp.gene_id = m.m1 AND mp.partner_id = m.m2
 JOIN experimental_system sh ON sh.system_id = m.system_id
 JOIN experimental_system sm ON sm.system_id = mp.system_id
-JOIN gene gh1 ON gh1.entrez_id = m.h1
-JOIN gene gh2 ON gh2.entrez_id = m.h2
-JOIN gene gm1 ON gm1.entrez_id = m.m1
-JOIN gene gm2 ON gm2.entrez_id = m.m2
+JOIN v_gene gh1 ON gh1.gene_id = m.h1
+JOIN v_gene gh2 ON gh2.gene_id = m.h2
+JOIN v_gene gm1 ON gm1.gene_id = m.m1
+JOIN v_gene gm2 ON gm2.gene_id = m.m2
 JOIN organism org ON org.tax_id = m.model_tax
 ORDER BY staerke, gen_1, gen_2, bestaetigt_in;
 
 -- 8. Wie viele Gene aus Maus/Hefe lassen sich auf den Menschen übertragen? (pro Typ)
 SELECT o.scientific_name, s.name AS interaction_type,
-       COUNT(DISTINCT g.entrez_id) AS gene,
-       COUNT(DISTINCT CASE WHEN v.human_id IS NOT NULL THEN g.entrez_id END) AS mit_menschlichem_ortholog
+       COUNT(DISTINCT g.gene_id) AS gene,
+       COUNT(DISTINCT CASE WHEN v.human_id IS NOT NULL THEN g.gene_id END) AS mit_menschlichem_ortholog
 FROM gene g
 JOIN organism o ON o.tax_id = g.tax_id
-JOIN (SELECT DISTINCT gene_id, system_id FROM v_gi_pair) p ON p.gene_id = g.entrez_id
+JOIN (SELECT DISTINCT gene_id, system_id FROM v_gi_pair) p ON p.gene_id = g.gene_id
 JOIN experimental_system s ON s.system_id = p.system_id
-LEFT JOIN v_human_ortholog v ON v.model_id = g.entrez_id
+LEFT JOIN v_human_ortholog v ON v.model_id = g.gene_id
 WHERE g.tax_id <> 9606
 GROUP BY o.scientific_name, s.evidence_level, s.name
 ORDER BY o.scientific_name, s.evidence_level;
@@ -93,21 +93,23 @@ ORDER BY o.scientific_name, s.evidence_level;
 SELECT s.name AS interaction_type,
        CASE e.is_essential WHEN 1 THEN 'essentiell' WHEN 0 THEN 'nicht essentiell'
             ELSE 'unbekannt' END AS essentiality,
-       COUNT(DISTINCT g.entrez_id) AS gene
+       COUNT(DISTINCT g.gene_id) AS gene
 FROM gene g
-JOIN (SELECT DISTINCT gene_id, system_id FROM v_gi_pair) p ON p.gene_id = g.entrez_id
+JOIN (SELECT DISTINCT gene_id, system_id FROM v_gi_pair) p ON p.gene_id = g.gene_id
 JOIN experimental_system s ON s.system_id = p.system_id
-LEFT JOIN essentiality e ON e.entrez_id = g.entrez_id
+LEFT JOIN essentiality e ON e.gene_id = g.gene_id
 WHERE g.tax_id = 9606
 GROUP BY s.evidence_level, s.name, e.is_essential
 ORDER BY s.evidence_level, gene DESC;
 
--- 10. Verteilung der Orthologie-Typen pro Modellorganismus
-SELECT o.scientific_name, v.rel_type, COUNT(*) AS paare
+-- 10. Orthologie-Paare pro Modellorganismus, mit Anzahl beteiligter Gene
+SELECT o.scientific_name, COUNT(*) AS paare,
+       COUNT(DISTINCT v.human_id) AS menschliche_gene,
+       COUNT(DISTINCT v.model_id) AS modell_gene
 FROM v_human_ortholog v
 JOIN organism o ON o.tax_id = v.model_tax
-GROUP BY o.scientific_name, v.rel_type
-ORDER BY o.scientific_name, v.rel_type;
+GROUP BY o.scientific_name
+ORDER BY o.scientific_name;
 
 -- 11. Publikationen mit den meisten Interaktionen, mit den enthaltenen Typen
 SELECT p.pubmed_id, p.first_author, p.pub_year, COUNT(*) AS interaktionen,

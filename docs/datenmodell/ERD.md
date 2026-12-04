@@ -25,13 +25,12 @@ erDiagram
         VARCHAR2(50) common_name
     }
     GENE {
-        NUMBER(10) entrez_id PK
+        NUMBER(10) gene_id PK "eigener Schlüssel"
         NUMBER(7) tax_id FK
-        VARCHAR2(50) official_symbol
     }
     GENE_IDENTIFIER {
-        NUMBER(10) entrez_id PK, FK
-        VARCHAR2(20) id_type PK "BIOGRID, SYSTEMATIC_NAME, SYNONYM"
+        NUMBER(10) gene_id PK, FK
+        VARCHAR2(20) id_type PK "ENTREZ, SYMBOL, BIOGRID, SYSTEMATIC_NAME, SYNONYM"
         VARCHAR2(150) id_value PK
     }
     INTERACTION {
@@ -66,16 +65,15 @@ erDiagram
         DATE download_date
     }
     ORTHOLOGY {
-        NUMBER(10) human_entrez_id PK, FK "Mensch"
-        NUMBER(10) model_entrez_id PK, FK "Maus oder Hefe"
-        VARCHAR2(3) rel_type "1:1, 1:n, m:1, m:n"
+        NUMBER(10) human_gene_id PK, FK "Mensch"
+        NUMBER(10) model_gene_id PK, FK "Maus oder Hefe"
     }
     ESSENTIALITY {
-        NUMBER(10) entrez_id PK, FK
+        NUMBER(10) gene_id PK, FK
         NUMBER(1) is_essential "0 oder 1"
     }
     ESSENTIALITY_EVIDENCE {
-        NUMBER(10) entrez_id PK, FK
+        NUMBER(10) gene_id PK, FK
         NUMBER(9) pubmed_id PK, FK
     }
 ```
@@ -92,15 +90,15 @@ erDiagram
 
 | Entscheidung | Begründung |
 |---|---|
-| Entrez Gene ID als PK von `GENE` | Gemeinsamer Schlüssel von BioGRID, OMA und SNAP. Alle Beziehungen zwischen Genen laufen über diese ID |
-| `ORTHOLOGY` direkt mit zwei FKs auf `GENE` | OMA liefert zu jedem Paar die Entrez-IDs. Eine eigene Tabelle für OMA-Proteine wäre nur ein ID-Mapping. Paare ohne Entrez-ID auf einer Seite fallen weg, mehrere Isoformen werden zu einem Genpaar |
-| Fremd-IDs in `GENE_IDENTIFIER` | BioGRID-ID, Systematic Name und Synonyme sind weitere Namen desselben Gens. Eine Tabelle mit `id_type` statt mehrerer Spalten oder Tabellen; mehrwertige Felder → 1. Normalform |
+| Eigener Schlüssel `gene_id` in `GENE` | `GENE` enthält keine Fremd-IDs mehr, nur den eigenen Schlüssel und den Organismus. Alle Beziehungen zwischen Genen laufen über `gene_id` |
+| Alle IDs in `GENE_IDENTIFIER` | Entrez-ID, Symbol, BioGRID-ID, Systematic Name und Synonyme stehen dort, eine Zeile pro ID mit `id_type`. Die Entrez-ID (`id_type = 'ENTREZ'`) verbindet beim Import BioGRID, OMA und SNAP. Eindeutige Indizes sichern: jede Entrez-ID gehört zu genau einem Gen, jedes Gen hat höchstens eine Entrez-ID und ein Symbol |
+| `ORTHOLOGY` direkt mit zwei FKs auf `GENE` | OMA liefert zu jedem Paar die Entrez-IDs, beim Import wird daraus die `gene_id`. Eine eigene Tabelle für OMA-Proteine wäre nur ein ID-Mapping. Paare ohne Entrez-ID auf einer Seite fallen weg, mehrere Isoformen werden zu einem Genpaar. Den OMA-Orthologie-Typ (1:1, 1:n, …) speichern wir nicht |
 | Zwei FKs `gene_a_id` / `gene_b_id` in `INTERACTION` | Eine Interaktion verbindet immer zwei Gene; beide können aus verschiedenen Organismen stammen (z. B. Mensch–Hefe) |
 | `EXPERIMENTAL_SYSTEM` mit `evidence_level` | Alle drei Interaktionstypen liegen in derselben Tabelle `INTERACTION`; der Typ ist ein FK, seine Stärke steht als Spalte daneben |
 | `ESSENTIALITY` getrennt von `GENE` | Nur für menschliche Gene vorhanden (1 : 0..1) |
 | `DATA_SOURCE` | Unterscheidet BioGRID 5.0.263 (tab3) und 4.4.225 (MITAB) |
 | Oracle-Datentypen ohne `TEXT` und `BOOLEAN` | Längen nach den tatsächlichen Daten gewählt; Wahrheitswerte als `NUMBER(1)` mit `CHECK (… IN (0, 1))` |
-| Nicht übernommen: Accessions, Phänotypen, OMA-IDs | Keine Abfrage braucht UniProt-/RefSeq-Nummern, Phänotyp-Begriffe oder OMA-Protein-IDs |
+| Nicht übernommen: Accessions, Phänotypen, OMA-IDs, Orthologie-Typ | Keine Abfrage braucht UniProt-/RefSeq-Nummern, Phänotyp-Begriffe, OMA-Protein-IDs oder den Orthologie-Typ |
 
 ## Annahmen
 
@@ -111,4 +109,4 @@ Diese Punkte gibt die Angabe nicht eindeutig vor. Begründungen in `docs/Dokumen
 | Welche genetischen Interaktionen? | Synthetic Lethality (`MI:2370`), Synthetic Growth Defect (`MI:2369`) und Negative Genetic (`MI:2373`), nach Stärke sortiert |
 | Speichern wir Patient:innen und die Mutation von Gen X? | Nein, Gen X ist nur Abfrage-Parameter (Datenschutz, nicht nötig) |
 | Welches DBMS? | Oracle (ab 19c) |
-| Nur 1:1-Orthologe oder alle Typen? | Alle, `rel_type` dient als Filter (bei der Hefe sind nur 34 % der Paare 1:1) |
+| Nur 1:1-Orthologe oder alle? | Alle Orthologie-Paare; der Typ wird nicht gespeichert (bei der Hefe wären nur 36 % der Paare 1:1) |

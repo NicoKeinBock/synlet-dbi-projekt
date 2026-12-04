@@ -22,7 +22,7 @@ SELECT * FROM TABLE(synlet.sl_candidates('BRCA1'));
 
 Ergebnis: **PARP1** an erster Stelle: synthetisch letal, gestützt durch Mensch und Maus, nicht essentiell. Das ist das klassische SL-Paar hinter den PARP-Hemmern. Danach folgen schwächere Kandidaten (Synthetic Growth Defect, Negative Genetic). Nur SL: `synlet.sl_candidates('BRCA1', 1)`.
 
-Die SQL-Dateien laufen auch in DataGrip oder SQL Developer. Ohne SQL*Loader lassen sich die CSVs aus `build/` mit dem CSV-Import von DataGrip laden (Reihenfolge wie in `scripts/load_oracle.sh`). Die Daten belegen rund 80 MB.
+Die SQL-Dateien laufen auch in DataGrip oder SQL Developer. Ohne SQL*Loader lassen sich die CSVs aus `build/` mit dem CSV-Import von DataGrip laden (Reihenfolge wie in `scripts/load_oracle.sh`). Die Daten belegen rund 90 MB.
 
 ## Repo-Inhalt
 

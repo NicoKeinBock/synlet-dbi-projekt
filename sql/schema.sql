@@ -1,5 +1,6 @@
 -- SynLet – Datenbankschema (Oracle, ab Version 19c)
--- Entspricht docs/datenmodell/ERD.md. Alle Gene werden über die NCBI Entrez Gene ID verknüpft.
+-- Entspricht docs/datenmodell/ERD.md. Jedes Gen hat einen eigenen Schlüssel gene_id; alle IDs
+-- aus den Quellen (Entrez-ID, Symbol, BioGRID-ID, ...) stehen in gene_identifier.
 -- Keine TEXT- oder BOOLEAN-Spalten: Wahrheitswerte sind NUMBER(1) mit 0/1.
 
 -- Alte Tabellen entfernen (auch die aus früheren Versionen des Modells)
@@ -22,18 +23,18 @@ CREATE TABLE organism (
 );
 
 CREATE TABLE gene (
-    entrez_id       NUMBER(10)    CONSTRAINT gene_pk PRIMARY KEY,       -- NCBI Entrez Gene ID
-    tax_id          NUMBER(7)     NOT NULL CONSTRAINT gene_organism_fk REFERENCES organism (tax_id),
-    official_symbol VARCHAR2(50)                                         -- z. B. BRCA1
+    gene_id NUMBER(10) CONSTRAINT gene_pk PRIMARY KEY,                  -- eigener Schlüssel
+    tax_id  NUMBER(7)  NOT NULL CONSTRAINT gene_organism_fk REFERENCES organism (tax_id)
 );
 
--- Fremd-IDs eines Gens aus BioGRID: BioGRID-ID, Systematic Name (Hefe-ORF), Synonyme
+-- Alle IDs eines Gens: ENTREZ (NCBI Entrez Gene ID, verbindet die Quellen), SYMBOL (z. B. BRCA1),
+-- BIOGRID, SYSTEMATIC_NAME (Hefe-ORF) und SYNONYM
 CREATE TABLE gene_identifier (
-    entrez_id NUMBER(10)    NOT NULL CONSTRAINT gene_identifier_gene_fk REFERENCES gene (entrez_id) ON DELETE CASCADE,
-    id_type   VARCHAR2(20)  NOT NULL CONSTRAINT gene_identifier_type_ck
-                                     CHECK (id_type IN ('BIOGRID', 'SYSTEMATIC_NAME', 'SYNONYM')),
-    id_value  VARCHAR2(150) NOT NULL,
-    CONSTRAINT gene_identifier_pk PRIMARY KEY (entrez_id, id_type, id_value)
+    gene_id  NUMBER(10)    NOT NULL CONSTRAINT gene_identifier_gene_fk REFERENCES gene (gene_id) ON DELETE CASCADE,
+    id_type  VARCHAR2(20)  NOT NULL CONSTRAINT gene_identifier_type_ck
+                                    CHECK (id_type IN ('ENTREZ', 'SYMBOL', 'BIOGRID', 'SYSTEMATIC_NAME', 'SYNONYM')),
+    id_value VARCHAR2(150) NOT NULL,
+    CONSTRAINT gene_identifier_pk PRIMARY KEY (gene_id, id_type, id_value)
 );
 
 -- Interaktionstyp mit Stärke der Evidenz (1 = stärkste)
@@ -61,8 +62,8 @@ CREATE TABLE data_source (
 
 CREATE TABLE interaction (
     interaction_id  NUMBER(10)     CONSTRAINT interaction_pk PRIMARY KEY,   -- BioGRID Interaction ID
-    gene_a_id       NUMBER(10)     NOT NULL CONSTRAINT interaction_gene_a_fk REFERENCES gene (entrez_id),
-    gene_b_id       NUMBER(10)     NOT NULL CONSTRAINT interaction_gene_b_fk REFERENCES gene (entrez_id),
+    gene_a_id       NUMBER(10)     NOT NULL CONSTRAINT interaction_gene_a_fk REFERENCES gene (gene_id),
+    gene_b_id       NUMBER(10)     NOT NULL CONSTRAINT interaction_gene_b_fk REFERENCES gene (gene_id),
     system_id       NUMBER(3)      NOT NULL CONSTRAINT interaction_system_fk REFERENCES experimental_system (system_id),
     pubmed_id       NUMBER(9)      CONSTRAINT interaction_publication_fk REFERENCES publication (pubmed_id),
     source_id       NUMBER(3)      NOT NULL CONSTRAINT interaction_source_fk REFERENCES data_source (source_id),
@@ -72,31 +73,34 @@ CREATE TABLE interaction (
     source_database VARCHAR2(20)                                         -- BIOGRID / POMBASE
 );
 
--- Orthologe Genpaare (Quelle: OMA), direkt über Entrez-IDs
+-- Orthologe Genpaare (Quelle: OMA, über die Entrez-IDs zugeordnet)
 CREATE TABLE orthology (
-    human_entrez_id NUMBER(10) NOT NULL CONSTRAINT orthology_human_fk REFERENCES gene (entrez_id),
-    model_entrez_id NUMBER(10) NOT NULL CONSTRAINT orthology_model_fk REFERENCES gene (entrez_id),  -- Maus oder Hefe
-    rel_type        VARCHAR2(3) NOT NULL CONSTRAINT orthology_rel_type_ck CHECK (rel_type IN ('1:1', '1:n', 'm:1', 'm:n')),
-    CONSTRAINT orthology_pk PRIMARY KEY (human_entrez_id, model_entrez_id)
+    human_gene_id NUMBER(10) NOT NULL CONSTRAINT orthology_human_fk REFERENCES gene (gene_id),
+    model_gene_id NUMBER(10) NOT NULL CONSTRAINT orthology_model_fk REFERENCES gene (gene_id),   -- Maus oder Hefe
+    CONSTRAINT orthology_pk PRIMARY KEY (human_gene_id, model_gene_id)
 );
 
 CREATE TABLE essentiality (
-    entrez_id    NUMBER(10) CONSTRAINT essentiality_pk PRIMARY KEY
-                            CONSTRAINT essentiality_gene_fk REFERENCES gene (entrez_id),
+    gene_id      NUMBER(10) CONSTRAINT essentiality_pk PRIMARY KEY
+                            CONSTRAINT essentiality_gene_fk REFERENCES gene (gene_id),
     is_essential NUMBER(1)  NOT NULL CONSTRAINT essentiality_flag_ck CHECK (is_essential IN (0, 1))   -- 1 = essentiell
 );
 
 CREATE TABLE essentiality_evidence (
-    entrez_id NUMBER(10) NOT NULL CONSTRAINT ess_evidence_ess_fk REFERENCES essentiality (entrez_id) ON DELETE CASCADE,
+    gene_id   NUMBER(10) NOT NULL CONSTRAINT ess_evidence_ess_fk REFERENCES essentiality (gene_id) ON DELETE CASCADE,
     pubmed_id NUMBER(9)  NOT NULL CONSTRAINT ess_evidence_publication_fk REFERENCES publication (pubmed_id),
-    CONSTRAINT essentiality_evidence_pk PRIMARY KEY (entrez_id, pubmed_id)
+    CONSTRAINT essentiality_evidence_pk PRIMARY KEY (gene_id, pubmed_id)
 );
 
 CREATE INDEX interaction_gene_a_ix   ON interaction (gene_a_id);
 CREATE INDEX interaction_gene_b_ix   ON interaction (gene_b_id);
-CREATE INDEX orthology_model_ix      ON orthology (model_entrez_id);
-CREATE INDEX gene_symbol_ix          ON gene (UPPER(official_symbol));
+CREATE INDEX orthology_model_ix      ON orthology (model_gene_id);
 CREATE INDEX gene_identifier_val_ix  ON gene_identifier (id_type, UPPER(id_value));
+-- Eine Entrez-ID gehört zu genau einem Gen; jedes Gen hat höchstens eine Entrez-ID und ein Symbol
+CREATE UNIQUE INDEX gene_identifier_entrez_uk ON gene_identifier (CASE WHEN id_type = 'ENTREZ' THEN id_value END);
+CREATE UNIQUE INDEX gene_identifier_single_uk ON gene_identifier (
+    CASE WHEN id_type IN ('ENTREZ', 'SYMBOL') THEN gene_id END,
+    CASE WHEN id_type IN ('ENTREZ', 'SYMBOL') THEN id_type END);
 
 -- ------------------------------------------------------------------ Stammdaten
 

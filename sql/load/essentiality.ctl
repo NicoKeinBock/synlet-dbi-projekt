@@ -8,4 +8,4 @@ APPEND
 INTO TABLE essentiality
 FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"'
 TRAILING NULLCOLS
-    (entrez_id, is_essential)
+    (gene_id, is_essential)

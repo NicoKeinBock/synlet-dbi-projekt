@@ -20,6 +20,16 @@
 
 -- ------------------------------------------------------------------ Views
 
+-- Gen mit Entrez-ID und Symbol (beide stehen in gene_identifier).
+CREATE OR REPLACE VIEW v_gene AS
+SELECT g.gene_id,
+       g.tax_id,
+       TO_NUMBER(e.id_value) AS entrez_id,
+       s.id_value            AS official_symbol
+FROM gene g
+LEFT JOIN gene_identifier e ON e.gene_id = g.gene_id AND e.id_type = 'ENTREZ'
+LEFT JOIN gene_identifier s ON s.gene_id = g.gene_id AND s.id_type = 'SYMBOL';
+
 -- Jedes Genpaar in beide Richtungen, damit man nur nach gene_id filtern muss.
 CREATE OR REPLACE VIEW v_gi_pair AS
 SELECT i.interaction_id, i.gene_a_id AS gene_id, i.gene_b_id AS partner_id,
@@ -33,12 +43,11 @@ WHERE i.gene_a_id <> i.gene_b_id;
 
 -- Orthologie mit dem Organismus des Modell-Gens.
 CREATE OR REPLACE VIEW v_human_ortholog AS
-SELECT o.human_entrez_id AS human_id,
-       o.model_entrez_id AS model_id,
-       g.tax_id          AS model_tax,
-       o.rel_type
+SELECT o.human_gene_id AS human_id,
+       o.model_gene_id AS model_id,
+       g.tax_id        AS model_tax
 FROM orthology o
-JOIN gene g ON g.entrez_id = o.model_entrez_id;
+JOIN gene g ON g.gene_id = o.model_gene_id;
 
 -- Lesbare Liste aller Interaktionen mit Typ, Symbolen und Organismus.
 CREATE OR REPLACE VIEW v_gi_pair_readable AS
@@ -49,8 +58,8 @@ SELECT i.interaction_id,
        i.throughput, i.pubmed_id, p.first_author, p.pub_year
 FROM interaction i
 JOIN experimental_system s ON s.system_id = i.system_id
-JOIN gene ga ON ga.entrez_id = i.gene_a_id
-JOIN gene gb ON gb.entrez_id = i.gene_b_id
+JOIN v_gene ga ON ga.gene_id = i.gene_a_id
+JOIN v_gene gb ON gb.gene_id = i.gene_b_id
 JOIN organism oa ON oa.tax_id = ga.tax_id
 JOIN organism ob ON ob.tax_id = gb.tax_id
 LEFT JOIN publication p ON p.pubmed_id = i.pubmed_id;
@@ -68,7 +77,6 @@ CREATE OR REPLACE PACKAGE synlet AS
         evidence_organism VARCHAR2(100),
         model_gene_x      VARCHAR2(50),
         model_partner     VARCHAR2(50),
-        orthology_types   VARCHAR2(200),
         n_interactions    NUMBER(10),
         n_publications    NUMBER(10),
         is_essential      NUMBER(1)
@@ -93,12 +101,11 @@ CREATE OR REPLACE PACKAGE synlet AS
     TYPE ortholog_rec IS RECORD (
         organism     VARCHAR2(100),
         model_entrez NUMBER(10),
-        model_symbol VARCHAR2(50),
-        rel_type     VARCHAR2(3)
+        model_symbol VARCHAR2(50)
     );
     TYPE ortholog_tab IS TABLE OF ortholog_rec;
 
-    -- Sucht ein menschliches Gen über Entrez-ID, offizielles Symbol oder Synonym.
+    -- Sucht ein menschliches Gen über Entrez-ID, Symbol oder Synonym und liefert seine gene_id.
     FUNCTION find_human_gene (p_gene VARCHAR2) RETURN NUMBER;
 
     -- Alle Partner von Gen X mit Evidenz. p_max_level: 1 = nur Synthetic Lethality,
@@ -118,25 +125,20 @@ END synlet;
 CREATE OR REPLACE PACKAGE BODY synlet AS
 
     FUNCTION find_human_gene (p_gene VARCHAR2) RETURN NUMBER IS
-        v_id gene.entrez_id%TYPE;
+        v_id gene.gene_id%TYPE;
     BEGIN
-        IF REGEXP_LIKE(p_gene, '^[0-9]+$') THEN
-            SELECT entrez_id INTO v_id FROM gene
-            WHERE entrez_id = TO_NUMBER(p_gene) AND tax_id = 9606;
-            RETURN v_id;
-        END IF;
-
-        SELECT MIN(entrez_id) INTO v_id FROM gene
-        WHERE tax_id = 9606 AND UPPER(official_symbol) = UPPER(p_gene);
-
-        IF v_id IS NULL THEN
-            SELECT MIN(gi.entrez_id) INTO v_id
+        -- zuerst als Entrez-ID bzw. offizielles Symbol, dann als Synonym
+        FOR v_type IN (SELECT 'ENTREZ' AS t FROM dual WHERE REGEXP_LIKE(p_gene, '^[0-9]+$')
+                       UNION ALL SELECT 'SYMBOL' FROM dual
+                       UNION ALL SELECT 'SYNONYM' FROM dual) LOOP
+            SELECT MIN(gi.gene_id) INTO v_id
             FROM gene_identifier gi
-            JOIN gene g ON g.entrez_id = gi.entrez_id
+            JOIN gene g ON g.gene_id = gi.gene_id
             WHERE g.tax_id = 9606
-              AND gi.id_type = 'SYNONYM'
+              AND gi.id_type = v_type.t
               AND UPPER(gi.id_value) = UPPER(p_gene);
-        END IF;
+            EXIT WHEN v_id IS NOT NULL;
+        END LOOP;
 
         IF v_id IS NULL THEN
             RAISE NO_DATA_FOUND;
@@ -149,7 +151,7 @@ CREATE OR REPLACE PACKAGE BODY synlet AS
 
 
     FUNCTION sl_partners (p_gene VARCHAR2, p_max_level NUMBER DEFAULT 3) RETURN partner_tab PIPELINED IS
-        v_x   gene.entrez_id%TYPE := find_human_gene(p_gene);
+        v_x   gene.gene_id%TYPE := find_human_gene(p_gene);
         v_row partner_rec;
     BEGIN
         FOR r IN (
@@ -162,19 +164,17 @@ CREATE OR REPLACE PACKAGE BODY synlet AS
             direct AS (                       -- Weg 1: Paar direkt im Menschen
                 SELECT p.partner_id AS human_partner, 9606 AS tax,
                        CAST(NULL AS NUMBER) AS model_x, CAST(NULL AS NUMBER) AS model_p,
-                       CAST(NULL AS VARCHAR2(10)) AS rel,
                        p.system_id, p.evidence_level, p.interaction_id, p.pubmed_id
                 FROM pair p
-                JOIN gene g ON g.entrez_id = p.partner_id AND g.tax_id = 9606
+                JOIN gene g ON g.gene_id = p.partner_id AND g.tax_id = 9606
                 WHERE p.gene_id = v_x AND p.partner_id <> v_x
             ),
             via AS (                          -- Weg 2: über Orthologe in Maus/Hefe
                 SELECT hp.human_id, ox.model_tax, ox.model_id, p.partner_id,
-                       ox.rel_type || ' / ' || hp.rel_type,
                        p.system_id, p.evidence_level, p.interaction_id, p.pubmed_id
                 FROM v_human_ortholog ox
                 JOIN pair p              ON p.gene_id = ox.model_id
-                JOIN gene gp             ON gp.entrez_id = p.partner_id AND gp.tax_id = ox.model_tax
+                JOIN gene gp             ON gp.gene_id = p.partner_id AND gp.tax_id = ox.model_tax
                 JOIN v_human_ortholog hp ON hp.model_id = p.partner_id AND hp.model_tax = ox.model_tax
                 WHERE ox.human_id = v_x AND hp.human_id <> v_x
             ),
@@ -183,21 +183,20 @@ CREATE OR REPLACE PACKAGE BODY synlet AS
                 UNION ALL
                 SELECT * FROM via
             )
-            SELECT e.human_partner, gh.official_symbol AS partner_symbol, s.name AS interaction_type,
+            SELECT gh.entrez_id AS human_partner, gh.official_symbol AS partner_symbol, s.name AS interaction_type,
                    e.evidence_level, o.scientific_name AS evidence_organism,
                    gx.official_symbol AS model_gene_x, gp.official_symbol AS model_partner,
-                   LISTAGG(DISTINCT e.rel, ', ') WITHIN GROUP (ORDER BY e.rel) AS orthology_types,
                    COUNT(DISTINCT e.interaction_id) AS n_interactions,
                    COUNT(DISTINCT e.pubmed_id) AS n_publications,
                    es.is_essential
             FROM evidence e
-            JOIN gene gh               ON gh.entrez_id = e.human_partner
+            JOIN v_gene gh             ON gh.gene_id = e.human_partner
             JOIN organism o            ON o.tax_id = e.tax
             JOIN experimental_system s ON s.system_id = e.system_id
-            LEFT JOIN gene gx          ON gx.entrez_id = e.model_x
-            LEFT JOIN gene gp          ON gp.entrez_id = e.model_p
-            LEFT JOIN essentiality es  ON es.entrez_id = e.human_partner
-            GROUP BY e.human_partner, gh.official_symbol, s.name, e.evidence_level, o.scientific_name,
+            LEFT JOIN v_gene gx        ON gx.gene_id = e.model_x
+            LEFT JOIN v_gene gp        ON gp.gene_id = e.model_p
+            LEFT JOIN essentiality es  ON es.gene_id = e.human_partner
+            GROUP BY gh.entrez_id, gh.official_symbol, s.name, e.evidence_level, o.scientific_name,
                      gx.official_symbol, gp.official_symbol, es.is_essential
             ORDER BY gh.official_symbol, e.evidence_level, o.scientific_name
         ) LOOP
@@ -208,7 +207,6 @@ CREATE OR REPLACE PACKAGE BODY synlet AS
             v_row.evidence_organism := r.evidence_organism;
             v_row.model_gene_x      := r.model_gene_x;
             v_row.model_partner     := r.model_partner;
-            v_row.orthology_types   := r.orthology_types;
             v_row.n_interactions    := r.n_interactions;
             v_row.n_publications    := r.n_publications;
             v_row.is_essential      := r.is_essential;
@@ -270,13 +268,13 @@ CREATE OR REPLACE PACKAGE BODY synlet AS
 
 
     FUNCTION orthologs_of (p_gene VARCHAR2) RETURN ortholog_tab PIPELINED IS
-        v_x   gene.entrez_id%TYPE := find_human_gene(p_gene);
+        v_x   gene.gene_id%TYPE := find_human_gene(p_gene);
         v_row ortholog_rec;
     BEGIN
         FOR r IN (
-            SELECT o.scientific_name, g.entrez_id, g.official_symbol, v.rel_type
+            SELECT o.scientific_name, g.entrez_id, g.official_symbol
             FROM v_human_ortholog v
-            JOIN gene g     ON g.entrez_id = v.model_id
+            JOIN v_gene g   ON g.gene_id = v.model_id
             JOIN organism o ON o.tax_id = v.model_tax
             WHERE v.human_id = v_x
             ORDER BY o.scientific_name, g.official_symbol
@@ -284,7 +282,6 @@ CREATE OR REPLACE PACKAGE BODY synlet AS
             v_row.organism     := r.scientific_name;
             v_row.model_entrez := r.entrez_id;
             v_row.model_symbol := r.official_symbol;
-            v_row.rel_type     := r.rel_type;
             PIPE ROW (v_row);
         END LOOP;
         RETURN;

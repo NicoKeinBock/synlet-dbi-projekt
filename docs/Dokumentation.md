@@ -47,7 +47,9 @@ Die großen BioGRID-Dateien liegen gzip-komprimiert im Repository, weil GitHub D
 | SNAP | nur Entrez Gene (`Gene ID`) |
 | OMA | frei wählbar, u. a. Entrez Gene, UniProt, Ensembl, RefSeq |
 
-**Entscheidung:** Wir verwenden **NCBI Entrez Gene IDs** als gemeinsamen Schlüssel. SNAP liefert nur diese ID, BioGRID hat sie in jeder Zeile, und OMA kann sie direkt exportieren. Bei OMA haben wir deshalb „Entrez Gene IDs“ als Preferred ID gewählt. Von OMA übernehmen wir nur die beiden Entrez-Spalten und den Orthologie-Typ, keine OMA-Protein-IDs: Die Orthologie verbindet direkt zwei Gene.
+**Entscheidung:** Wir verwenden **NCBI Entrez Gene IDs** als gemeinsamen Schlüssel. SNAP liefert nur diese ID, BioGRID hat sie in jeder Zeile, und OMA kann sie direkt exportieren. Bei OMA haben wir deshalb „Entrez Gene IDs“ als Preferred ID gewählt. Von OMA übernehmen wir nur die beiden Entrez-Spalten, keine OMA-Protein-IDs und keinen Orthologie-Typ: Die Orthologie verbindet direkt zwei Gene.
+
+In der Datenbank selbst hat jedes Gen einen eigenen Schlüssel `gene_id`. Die Entrez-ID ist dort eine von mehreren IDs in `gene_identifier`; beim Import ordnet sie die Daten der drei Quellen demselben Gen zu.
 
 ## 4.2 Abdeckung
 
@@ -82,24 +84,24 @@ Eine bearbeitbare Version liegt am Whiteboard (Link im README), eine Mermaid-Ver
 | Tabelle | Inhalt | Zeilen |
 |---|---|---:|
 | `organism` | Mensch, Maus, Hefe (NCBI Taxonomy-ID als PK) | 3 |
-| `gene` | Alle Gene aus BioGRID, OMA und SNAP: Entrez-ID, Organismus, Symbol | 45.348 |
-| `gene_identifier` | Weitere IDs eines Gens: BioGRID-ID (37.656), Synonym (13.207), Systematic Name (4.231) | 55.094 |
+| `gene` | Alle Gene aus BioGRID, OMA und SNAP: eigener Schlüssel `gene_id` und Organismus | 45.348 |
+| `gene_identifier` | Alle IDs eines Gens: Entrez-ID (45.348), Symbol (37.656), BioGRID-ID (37.656), Synonym (13.207), Systematic Name (4.231) | 138.098 |
 | `interaction` | Genetische Interaktionen (Gen A, Gen B, Typ, Publikation, Quelle): 20.084 SL, 29.490 Synthetic Growth Defect, 431.165 Negative Genetic | 480.739 |
 | `experimental_system` | Interaktionstyp mit Stärke (`evidence_level`): Synthetic Lethality (`MI:2370`), Synthetic Growth Defect (`MI:2369`), Negative Genetic (`MI:2373`) | 3 |
 | `publication` | PubMed-Artikel (aus BioGRID und SNAP) | 4.541 |
 | `data_source` | Herkunft jeder Datei inkl. Version | 7 |
-| `orthology` | Orthologe Genpaare Mensch ↔ Maus/Hefe über Entrez-IDs, mit Typ (1:1, 1:n, m:1, m:n) | 20.274 |
+| `orthology` | Orthologe Genpaare Mensch ↔ Maus/Hefe (aus OMA, über die Entrez-ID zugeordnet) | 20.274 |
 | `essentiality`, `essentiality_evidence` | Essentiality menschlicher Gene mit Belegen | 18.528 / 56.338 |
 
 ## 5.2 Modellierungsentscheidungen
 
 | Entscheidung | Begründung |
 |---|---|
-| Entrez Gene ID als PK von `gene` | Gemeinsamer Schlüssel aller drei Quellen, global eindeutig über alle Arten |
+| Eigener Schlüssel `gene_id` in `gene` | `gene` enthält keine IDs aus den Quellen, nur den eigenen Schlüssel und den Organismus. Alle Beziehungen laufen über `gene_id` |
 | Zwei FKs `gene_a_id`, `gene_b_id` in `interaction` | Jede Interaktion verbindet zwei Gene. Beide können aus verschiedenen Organismen stammen (es gibt Mensch–Hefe-Paare) |
-| `orthology` mit zwei FKs auf `gene` | Die Orthologie verbindet zwei Gene über ihre Entrez-IDs: `human_entrez_id` (Mensch) und `model_entrez_id` (Maus oder Hefe). Eine Tabelle für OMA-Proteine wäre nur ein ID-Mapping und entfällt |
-| Fremd-IDs in `gene_identifier` | BioGRID-ID, Systematic Name und Synonyme sind weitere Namen desselben Gens. Eine Tabelle mit `id_type` statt weiterer Spalten in `gene`; mehrwertige Felder → 1. Normalform |
-| Keine Accessions, Phänotypen und OMA-IDs | Keine Abfrage braucht sie. Das Modell bleibt dadurch auf das Nötige beschränkt |
+| `orthology` mit zwei FKs auf `gene` | Die Orthologie verbindet zwei Gene: `human_gene_id` (Mensch) und `model_gene_id` (Maus oder Hefe). Eine Tabelle für OMA-Proteine wäre nur ein ID-Mapping und entfällt. Den Orthologie-Typ (1:1, 1:n, …) speichern wir nicht, weil keine Abfrage ihn braucht |
+| Alle IDs in `gene_identifier` | Entrez-ID, Symbol, BioGRID-ID, Systematic Name und Synonyme sind Namen desselben Gens: eine Tabelle mit `id_type`, eine Zeile pro ID (1. Normalform). Eindeutige Indizes sichern, dass jede Entrez-ID zu genau einem Gen gehört und jedes Gen höchstens eine Entrez-ID und ein Symbol hat |
+| Keine Accessions, Phänotypen, OMA-IDs und Orthologie-Typen | Keine Abfrage braucht sie. Das Modell bleibt dadurch auf das Nötige beschränkt |
 | Oracle-Datentypen ohne `TEXT` und `BOOLEAN` | Längen nach den tatsächlichen Daten gewählt (z. B. `qualifications` höchstens 661 Zeichen → `VARCHAR2(1000)`). Wahrheitswerte als `NUMBER(1)` mit `CHECK (… IN (0, 1))` |
 | `essentiality` getrennt von `gene` | Nur für menschliche Gene vorhanden (Beziehung 1 : 0..1) |
 | `data_source` | Unterscheidet BioGRID 5.0.263 (tab3) und 4.4.225 (MITAB) und dokumentiert die Herkunft |
@@ -119,8 +121,9 @@ Der Import läuft in zwei Schritten, damit keine Programmiersprache mit Datenban
 - Es werden nur Interaktionen übernommen, bei denen beide Gene aus Mensch, Maus oder Hefe stammen.
 - Übernommen werden drei Interaktionstypen: Synthetic Lethality (`MI:2370`), Synthetic Growth Defect (`MI:2369`) und Negative Genetic (`MI:2373`). Andere genetische Typen (z. B. Synthetic Rescue) werden übersprungen.
 - tab3 (5.0.263) hat Vorrang vor MITAB (4.4.225). Aus MITAB kommen nur Zeilen mit einer neuen Interaction ID dazu. Kommt eine Interaktion in zwei MITAB-Dateien vor (z. B. Mensch–Hefe), wird sie einmal übernommen.
+- Jedes Gen bekommt eine fortlaufende `gene_id` (nach Entrez-ID sortiert). Entrez-ID und Symbol kommen als Zeilen mit `id_type` `ENTREZ` bzw. `SYMBOL` nach `gene_identifier`; alle anderen Tabellen verweisen auf die `gene_id`.
 - Gene aus OMA und SNAP, die nicht in BioGRID vorkommen, werden mit ihrem Organismus angelegt, damit alle Fremdschlüssel gültig sind.
-- Von OMA werden nur Paare übernommen, die auf beiden Seiten eine Entrez-ID haben. Mehrere Paare desselben Genpaars (Isoformen) werden zu einem zusammengefasst; ihr Orthologie-Typ ist immer gleich.
+- Von OMA werden nur Paare übernommen, die auf beiden Seiten eine Entrez-ID haben. Mehrere Paare desselben Genpaars (Isoformen) werden zu einem zusammengefasst.
 - Scores in wissenschaftlicher Schreibweise (z. B. `4.75e-06`) werden in Dezimalzahlen mit höchstens 9 Nachkommastellen umgewandelt, passend zu `NUMBER(12, 9)`.
 - Autor und Jahr werden aus Einträgen wie `Goehring AS (2003)` getrennt.
 
@@ -135,7 +138,7 @@ sqlplus BENUTZER@//HOST:1521/SERVICE @sql/procedures.sql
 
 `schema.sql`, `procedures.sql` und `queries.sql` lassen sich genauso in DataGrip oder SQL Developer ausführen. Ohne SQL*Loader kann man die CSVs aus `build/` auch mit dem CSV-Import von DataGrip laden, in der Reihenfolge von `scripts/load_oracle.sh`.
 
-Aufbereiten dauert etwa 20 Sekunden, das Laden mit SQL*Loader etwa 5 Sekunden. Die Daten belegen in Oracle rund 80 MB.
+Aufbereiten dauert etwa 20 Sekunden, das Laden mit SQL*Loader etwa 5 Sekunden. Die Daten belegen in Oracle rund 90 MB.
 
 # 7 Abfragen und Funktionen
 
@@ -197,7 +200,7 @@ Mit `synlet.sl_candidates('BRCA1', 1)` bleibt nur PARP1 übrig. `is_essential` i
 7. Konservierte Paare im Menschen und in Maus oder Hefe, mit dem Typ auf beiden Seiten. 7 Paare sind auf beiden Seiten SL, z. B. BRCA1–PARP1 und FEN1–MRE11A
 8. Übertragbarkeit der Modellorganismus-Gene auf den Menschen, pro Typ
 9. Anteil essentieller Gene unter den menschlichen Genen pro Typ (bei SL 433 von 1.956)
-10. Verteilung der Orthologie-Typen
+10. Orthologie-Paare pro Modellorganismus
 11. Publikationen mit den meisten Interaktionen
 12. Nur SL-Kandidaten für Gen X (`synlet.sl_candidates('X', 1)`)
 
@@ -210,7 +213,7 @@ Diese Punkte gibt die Angabe nicht eindeutig vor. Wir haben sie wie folgt entsch
 | Welche genetischen Interaktionen? | Synthetic Lethality, Synthetic Growth Defect und Negative Genetic | Die beiden schwächeren Typen zeigen dasselbe Prinzip wie SL und liefern Kandidaten, wo SL-Daten fehlen. Damit sie die SL-Partner nicht verdrängen, sortiert `synlet.sl_candidates` nach Stärke der Evidenz, und mit `synlet.sl_candidates('X', 1)` erhält man nur SL. Andere Typen wie Synthetic Rescue (die Zelle überlebt besser) passen nicht zur Frage und werden nicht importiert. |
 | Werden Patient:innen bzw. die Mutation von Gen X gespeichert? | Nein, Gen X ist nur ein Parameter der Abfrage | Für die Frage reicht das Gen. Patientendaten sind Gesundheitsdaten und nach DSGVO besonders geschützt. Was man nicht speichert, muss man nicht schützen. |
 | Welches DBMS? | Oracle ab 19c | Wird im Unterricht verwendet. Die Funktionen sind ein PL/SQL-Package; der Import nutzt SQL*Loader. `LISTAGG(DISTINCT …)` setzt Version 19c voraus. |
-| Nur 1:1-Orthologe oder alle Typen? | Alle Typen | Bei der Hefe sind nur 1.007 von 2.812 Genpaaren 1:1 (36 %), bei der Maus 14.552 von 17.462 (83 %). Mit nur 1:1 ginge der Großteil der Hefe-Evidenz verloren. Der Typ wird mit ausgegeben und kann zum Filtern verwendet werden. |
+| Nur 1:1-Orthologe oder alle? | Alle, ohne Typ | Bei der Hefe wären nur 1.007 von 2.812 Genpaaren 1:1 (36 %), bei der Maus 14.552 von 17.462 (83 %). Mit nur 1:1 ginge der Großteil der Hefe-Evidenz verloren. Den Typ speichern wir nicht, weil keine Abfrage danach filtert. |
 | Ist Gen X ein menschliches Gen? | Ja | Die Patientin ist ein Mensch. Die Funktionen suchen Gen X deshalb nur unter den menschlichen Genen. |
 
 # 9 Einschränkungen
@@ -218,7 +221,7 @@ Diese Punkte gibt die Angabe nicht eindeutig vor. Wir haben sie wie folgt entsch
 - **Maus:** Mit 38 SL-Paaren (dazu 10 Synthetic Growth Defect und 242 Negative Genetic) trägt die Maus kaum zu den Ergebnissen bei. Für 6.260 Maus-Gene, die nur über OMA in die Datenbank kommen, ist kein Gensymbol vorhanden.
 - **Lücken bei Entrez-IDs:** 4.371 OMA-Paare haben auf einer Seite keine Entrez-ID. Sie lassen sich nicht mit BioGRID oder SNAP verknüpfen und werden nicht importiert.
 - **Zwei BioGRID-Versionen:** Die Angabe gibt tab3 aus 5.0.263 und MITAB aus 4.4.225 vor. Synthetic Growth Defect und Negative Genetic stammen nur aus MITAB 4.4.225 und haben daher keine Angabe zum Throughput.
-- **Speicherplatz:** Die Datenbank belegt in Oracle rund 80 MB, fast alles für `interaction`. Auf einem Schul-Account mit kleinem Speicherlimit kann das zu viel sein.
+- **Speicherplatz:** Die Datenbank belegt in Oracle rund 90 MB, fast alles für `interaction`. Auf einem Schul-Account mit kleinem Speicherlimit kann das zu viel sein.
 - **Schwächere Evidenz überwiegt:** 90 % der Interaktionen sind Negative Genetic, fast alle aus Hochdurchsatz-Studien in der Hefe. Ein solches Paar ist nur ein Hinweis, kein SL-Beleg.
 - **Orthologie ist keine Garantie:** Ein in der Hefe gefundenes SL-Paar ist für den Menschen nur eine Hypothese, die im Labor bestätigt werden muss.
 - **Essentiality ist zellabhängig:** SNAP fasst mehrere Studien zusammen. In bestimmten Geweben kann sich die Essentiality unterscheiden.

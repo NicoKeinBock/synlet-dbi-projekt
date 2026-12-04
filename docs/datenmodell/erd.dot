@@ -6,8 +6,8 @@ digraph SynLet {
 
     subgraph cluster_biogrid { label="BioGRID – genetische Interaktionen"; style="rounded,filled"; fillcolor="#e8f0fb"; color="#9db7e0"; fontsize=13;
         EXPERIMENTAL_SYSTEM; SYSTEM_NOTE; INTERACTION; DATA_SOURCE; PUBLICATION; }
-    subgraph cluster_core { label="Gemeinsame Basis (alles über die Entrez-ID)"; style="rounded,filled"; fillcolor="#f4f4f4"; color="#bbbbbb"; fontsize=13;
-        ORGANISM; GENE; GENE_IDENTIFIER; }
+    subgraph cluster_core { label="Gemeinsame Basis"; style="rounded,filled"; fillcolor="#f4f4f4"; color="#bbbbbb"; fontsize=13;
+        ORGANISM; GENE; GENE_IDENTIFIER; ID_NOTE; }
     subgraph cluster_oma { label="OMA – Orthologie"; style="rounded,filled"; fillcolor="#e7f5ea"; color="#9cd0a8"; fontsize=13;
         ORTHOLOGY; }
     subgraph cluster_snap { label="SNAP – Essentiality"; style="rounded,filled"; fillcolor="#fdeee3"; color="#efbf9c"; fontsize=13;
@@ -20,12 +20,11 @@ digraph SynLet {
         <tr><td></td><td align="left">common_name</td><td align="left">VARCHAR2(50)</td></tr></table>>];
     GENE [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="white">
         <tr><td colspan="3" bgcolor="#dddddd"><b>GENE</b></td></tr>
-        <tr><td>PK</td><td align="left">entrez_id</td><td align="left">NUMBER(10)</td></tr>
-        <tr><td>FK</td><td align="left">tax_id</td><td align="left">NUMBER(7)</td></tr>
-        <tr><td></td><td align="left">official_symbol</td><td align="left">VARCHAR2(50)</td></tr></table>>];
+        <tr><td>PK</td><td align="left">gene_id</td><td align="left">NUMBER(10)</td></tr>
+        <tr><td>FK</td><td align="left">tax_id</td><td align="left">NUMBER(7)</td></tr></table>>];
     GENE_IDENTIFIER [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="white">
         <tr><td colspan="3" bgcolor="#dddddd"><b>GENE_IDENTIFIER</b></td></tr>
-        <tr><td>PK/FK</td><td align="left">entrez_id</td><td align="left">NUMBER(10)</td></tr>
+        <tr><td>PK/FK</td><td align="left">gene_id</td><td align="left">NUMBER(10)</td></tr>
         <tr><td>PK</td><td align="left">id_type</td><td align="left">VARCHAR2(20)</td></tr>
         <tr><td>PK</td><td align="left">id_value</td><td align="left">VARCHAR2(150)</td></tr></table>>];
     INTERACTION [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="white">
@@ -61,17 +60,20 @@ digraph SynLet {
         <tr><td></td><td align="left">download_date</td><td align="left">DATE</td></tr></table>>];
     ORTHOLOGY [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="white">
         <tr><td colspan="3" bgcolor="#dddddd"><b>ORTHOLOGY</b></td></tr>
-        <tr><td>PK/FK</td><td align="left">human_entrez_id (Mensch)</td><td align="left">NUMBER(10)</td></tr>
-        <tr><td>PK/FK</td><td align="left">model_entrez_id (Maus/Hefe)</td><td align="left">NUMBER(10)</td></tr>
-        <tr><td></td><td align="left">rel_type</td><td align="left">VARCHAR2(3)</td></tr></table>>];
+        <tr><td>PK/FK</td><td align="left">human_gene_id (Mensch)</td><td align="left">NUMBER(10)</td></tr>
+        <tr><td>PK/FK</td><td align="left">model_gene_id (Maus/Hefe)</td><td align="left">NUMBER(10)</td></tr></table>>];
     ESSENTIALITY [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="white">
         <tr><td colspan="3" bgcolor="#dddddd"><b>ESSENTIALITY</b></td></tr>
-        <tr><td>PK/FK</td><td align="left">entrez_id</td><td align="left">NUMBER(10)</td></tr>
+        <tr><td>PK/FK</td><td align="left">gene_id</td><td align="left">NUMBER(10)</td></tr>
         <tr><td></td><td align="left">is_essential (0/1)</td><td align="left">NUMBER(1)</td></tr></table>>];
     ESSENTIALITY_EVIDENCE [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="white">
         <tr><td colspan="3" bgcolor="#dddddd"><b>ESSENTIALITY_EVIDENCE</b></td></tr>
-        <tr><td>PK/FK</td><td align="left">entrez_id</td><td align="left">NUMBER(10)</td></tr>
+        <tr><td>PK/FK</td><td align="left">gene_id</td><td align="left">NUMBER(10)</td></tr>
         <tr><td>PK/FK</td><td align="left">pubmed_id</td><td align="left">NUMBER(9)</td></tr></table>>];
+    ID_NOTE [shape=note, style=filled, fillcolor="#fffbe6", color="#c9b458", fontsize=10, margin="0.12,0.08", label=<<table border="0" cellborder="0" cellspacing="0" cellpadding="1">
+        <tr><td align="left"><b>id_type</b></td></tr>
+        <tr><td align="left">ENTREZ (verbindet BioGRID, OMA, SNAP)</td></tr>
+        <tr><td align="left">SYMBOL, BIOGRID, SYSTEMATIC_NAME, SYNONYM</td></tr></table>>];
     SYSTEM_NOTE [shape=note, style=filled, fillcolor="#fffbe6", color="#c9b458", fontsize=10, margin="0.12,0.08", label=<<table border="0" cellborder="0" cellspacing="0" cellpadding="1">
         <tr><td align="left"><b>EXPERIMENTAL_SYSTEM: 3 Zeilen</b></td><td></td><td></td></tr>
         <tr><td align="left">Synthetic Lethality</td><td align="left">  MI:2370  </td><td align="left">Stärke 1</td></tr>
@@ -80,6 +82,7 @@ digraph SynLet {
 
     ORGANISM -> GENE;
     GENE -> GENE_IDENTIFIER;
+    GENE_IDENTIFIER -> ID_NOTE [dir=none, style=dashed, color="#c9b458"];
     GENE -> INTERACTION [xlabel="Gen A"];
     GENE -> INTERACTION [xlabel="Gen B"];
     GENE -> ORTHOLOGY [xlabel="Mensch"];

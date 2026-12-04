@@ -6,7 +6,7 @@ lang: de
 
 # Der Satz zum Einstieg
 
-> In der Mitte steht **GENE**. Alle drei Datenquellen hängen über die **Entrez-ID** daran: BioGRID sagt, *welche Gene sich gegenseitig ersetzen* (synthetisch letal oder schwächer), OMA sagt, *welches Gen in Maus und Hefe welchem menschlichen Gen entspricht*, SNAP sagt, *welche menschlichen Gene essentiell sind*.
+> In der Mitte steht **GENE** mit einem eigenen Schlüssel. Alle drei Datenquellen werden über die **Entrez-ID** (in `GENE_IDENTIFIER`) demselben Gen zugeordnet: BioGRID sagt, *welche Gene sich gegenseitig ersetzen* (synthetisch letal oder schwächer), OMA sagt, *welches Gen in Maus und Hefe welchem menschlichen Gen entspricht*, SNAP sagt, *welche menschlichen Gene essentiell sind*.
 
 ![](erd.svg)
 
@@ -41,8 +41,8 @@ Beispiel: `ORGANISM → GENE` heißt „ein Organismus hat viele Gene“, deshal
 **1. Gemeinsame Basis (grau)**
 
 - `ORGANISM`: Mensch, Maus, Hefe. PK ist die NCBI-Taxonomy-ID.
-- `GENE`: PK `entrez_id`. Jedes Gen gehört zu genau einem Organismus (1 : n). Sonst nur noch das Symbol.
-- `GENE_IDENTIFIER`: alle anderen IDs eines Gens, eine Zeile pro ID. `id_type` sagt, welche: BioGRID-ID, Systematic Name (Hefe-ORF) oder Synonym. Synonyme stehen in BioGRID mehrfach in einem Feld (getrennt mit `|`), deshalb **1. Normalform**.
+- `GENE`: eigener PK `gene_id`. Jedes Gen gehört zu genau einem Organismus (1 : n). Sonst nichts.
+- `GENE_IDENTIFIER`: **alle** IDs eines Gens, eine Zeile pro ID. `id_type` sagt, welche: `ENTREZ` (verbindet die drei Quellen), `SYMBOL` (z. B. BRCA1), `BIOGRID`, `SYSTEMATIC_NAME` (Hefe-ORF) oder `SYNONYM`. Synonyme stehen in BioGRID mehrfach in einem Feld (getrennt mit `|`), deshalb **1. Normalform**.
 
 **2. BioGRID (blau): die genetischen Interaktionen**
 
@@ -52,7 +52,7 @@ Beispiel: `ORGANISM → GENE` heißt „ein Organismus hat viele Gene“, deshal
 
 **3. OMA (grün): die Orthologe**
 
-- `ORTHOLOGY`: verbindet zwei Gene direkt über ihre Entrez-IDs. `human_entrez_id` ist der Mensch, `model_entrez_id` Maus oder Hefe. Wieder **zwei FKs auf GENE**. `rel_type` gibt den Typ an (1:1, 1:n, m:1, m:n).
+- `ORTHOLOGY`: verbindet zwei Gene. `human_gene_id` ist der Mensch, `model_gene_id` Maus oder Hefe. Wieder **zwei FKs auf GENE**. Beim Import werden die OMA-Paare über die Entrez-ID den Genen zugeordnet.
 - Die OMA-IDs speichern wir nicht: OMA liefert zu jedem Paar auch die Entrez-IDs. Paare ohne Entrez-ID auf einer Seite lassen wir weg.
 
 **4. SNAP (orange): essentiell oder nicht**
@@ -64,7 +64,7 @@ Beispiel: `ORGANISM → GENE` heißt „ein Organismus hat viele Gene“, deshal
 
 | Schritt | Tabelle | Was passiert |
 |---|---|---|
-| 1 | `GENE` | BRCA1 suchen, Entrez-ID 672 |
+| 1 | `GENE_IDENTIFIER` → `GENE` | BRCA1 suchen (Symbol oder Entrez-ID 672) |
 | 2 | `INTERACTION` | BRCA1–PARP1 ist SL im Menschen (direkter Beleg) |
 | 3 | `ORTHOLOGY` | BRCA1 entspricht in der Maus *Brca1* |
 | 4 | `INTERACTION` | *Brca1*–*Parp1* ist SL in der Maus |
@@ -75,8 +75,8 @@ Genau diesen Weg geht die Funktion `synlet.sl_candidates('BRCA1')`. PARP1 steht 
 
 # Wahrscheinliche Fragen
 
-**Warum Entrez-ID als Primärschlüssel?**
-Sie ist die einzige ID, die alle drei Quellen haben. SNAP liefert sogar nur diese. Außerdem ist sie über alle Arten hinweg eindeutig.
+**Warum verbindet die Entrez-ID die Quellen?**
+Sie ist die einzige ID, die alle drei Quellen haben. SNAP liefert sogar nur diese. Außerdem ist sie über alle Arten hinweg eindeutig. Beim Import wird jede Entrez-ID genau einem Gen (`gene_id`) zugeordnet.
 
 **Warum zwei Fremdschlüssel auf dieselbe Tabelle?**
 Eine Interaktion besteht immer aus zwei Genen. Die können sogar aus verschiedenen Arten stammen (es gibt Mensch–Hefe-Paare).
@@ -85,7 +85,13 @@ Eine Interaktion besteht immer aus zwei Genen. Die können sogar aus verschieden
 Eine Tabelle mit OMA-Protein-IDs wäre nur ein ID-Mapping. Die Orthologie hängt jetzt direkt an der Entrez-ID wie alles andere.
 
 **Warum GENE_IDENTIFIER statt Spalten in GENE?**
-Ein Gen hat beliebig viele weitere Namen (vor allem Synonyme). Eine Spalte pro ID-Art wäre starr und oft leer; eine Tabelle mit `id_type` nimmt jede Art auf.
+Ein Gen hat beliebig viele IDs und Namen (Entrez, Symbol, BioGRID, Synonyme). Eine Spalte pro ID-Art wäre starr und oft leer; eine Tabelle mit `id_type` nimmt jede Art auf.
+
+**Warum ein eigener Schlüssel statt der Entrez-ID?**
+Die Entrez-ID ist eine ID von außen, wie die anderen auch. Mit einem eigenen Schlüssel hängt das Modell nicht an einer Quelle; die Entrez-ID steht in `GENE_IDENTIFIER` und ist dort eindeutig.
+
+**Wo ist der Orthologie-Typ (1:1, 1:n, …)?**
+Nicht gespeichert. Keine Abfrage braucht ihn; wir nutzen alle Orthologe.
 
 **Warum NUMBER(1) statt BOOLEAN?**
 Oracle kennt BOOLEAN als Spaltentyp erst ab Version 23. `NUMBER(1)` mit `CHECK (is_essential IN (0, 1))` funktioniert überall.

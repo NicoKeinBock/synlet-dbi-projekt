@@ -8,4 +8,4 @@ APPEND
 INTO TABLE essentiality_evidence
 FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"'
 TRAILING NULLCOLS
-    (entrez_id, pubmed_id)
+    (gene_id, pubmed_id)

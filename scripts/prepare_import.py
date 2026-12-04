@@ -6,7 +6,9 @@ Danach lädt scripts/load_oracle.sh diese CSVs mit SQL*Loader (Steuerdateien in 
 
 Übernommen werden drei genetische Interaktionstypen (siehe GI_SYSTEMS): Synthetic
 Lethality aus tab3 und MITAB, Synthetic Growth Defect und Negative Genetic aus MITAB.
-Orthologie wird direkt über Entrez-IDs gespeichert; OMA-Proteine ohne Entrez-ID fallen weg.
+Orthologie wird über Entrez-IDs verknüpft; OMA-Proteine ohne Entrez-ID fallen weg.
+Jedes Gen bekommt einen eigenen Schlüssel gene_id. Alle IDs eines Gens (Entrez-ID,
+Symbol, BioGRID-ID, Systematic Name, Synonyme) stehen in gene_identifier.
 
 Aufruf aus dem Repo-Ordner (nur Python-Standardbibliothek, Python >= 3.8):
     python3 scripts/prepare_import.py
@@ -46,11 +48,11 @@ ESS_FILE = "G-HumanEssential.tsv"
 AUTHOR_RE = re.compile(r"^(.*?)\s*\((\d{4})[a-z]?\)$")
 
 # ---------------------------------------------------------------- Sammelstrukturen
-genes = {}          # entrez_id -> {"tax", "symbol"}
+genes = {}          # entrez_id -> {"tax", "symbol"}  (intern über die Entrez-ID gesammelt)
 identifiers = set() # (entrez_id, id_type, id_value)
 publications = {}   # pubmed_id -> (first_author, pub_year)
 interactions = {}   # interaction_id -> Zeile
-orthology = {}      # (human_entrez, model_entrez) -> rel_type
+orthology = set()   # (human_entrez, model_entrez)
 essentiality = {}   # entrez_id -> bool
 evidence = set()    # (entrez_id, pubmed_id)
 warnings = []
@@ -243,11 +245,7 @@ def read_oma(filename, model_tax):
                 continue
             add_gene(human, HUMAN)
             add_gene(model, model_tax)
-            key = (int(human), int(model))
-            rel = r["RelType"].strip()
-            if key in orthology and orthology[key] != rel:
-                warnings.append(f"Orthologie {key}: Typ {orthology[key]} vs. {rel}, behalte {orthology[key]}")
-            orthology.setdefault(key, rel)   # mehrere Isoformen -> ein Genpaar
+            orthology.add((int(human), int(model)))   # mehrere Isoformen -> ein Genpaar
     print(f"OMA {filename}: {n} Paare gelesen, {skipped} ohne Entrez-ID übersprungen")
 
 
@@ -291,20 +289,30 @@ def main():
         read_oma(filename, tax)
     read_essentiality()
 
+    # eigener Schlüssel gene_id: fortlaufend, nach Entrez-ID sortiert
+    gid = {entrez: i for i, entrez in enumerate(sorted(genes), start=1)}
+    for entrez, g in genes.items():
+        add_id(entrez, "ENTREZ", str(entrez))
+        add_id(entrez, "SYMBOL", g["symbol"])
+
     print("Schreibe CSVs:")
-    write("gene", ["entrez_id", "tax_id", "official_symbol"],
-          ((e, g["tax"], g["symbol"]) for e, g in sorted(genes.items())))
-    write("gene_identifier", ["entrez_id", "id_type", "id_value"], sorted(identifiers))
+    write("gene", ["gene_id", "tax_id"], ((gid[e], g["tax"]) for e, g in sorted(genes.items())))
+    write("gene_identifier", ["gene_id", "id_type", "id_value"],
+          sorted((gid[e], t, v) for e, t, v in identifiers))
     write("publication", ["pubmed_id", "first_author", "pub_year"],
           ((p, a, y) for p, (a, y) in sorted(publications.items())))
     cols = ["interaction_id", "gene_a_id", "gene_b_id", "system_id", "pubmed_id", "source_id",
             "throughput", "score", "qualifications", "source_database"]
-    write("interaction", cols, ([r[k] for k in cols] for _, r in sorted(interactions.items())))
-    write("orthology", ["human_entrez_id", "model_entrez_id", "rel_type"],
-          ((h, m, r) for (h, m), r in sorted(orthology.items())))
-    write("essentiality", ["entrez_id", "is_essential"],
-          ((e, 1 if v else 0) for e, v in sorted(essentiality.items())))
-    write("essentiality_evidence", ["entrez_id", "pubmed_id"], sorted(evidence))
+    rows = []
+    for _, r in sorted(interactions.items()):
+        r = dict(r, gene_a_id=gid[r["gene_a_id"]], gene_b_id=gid[r["gene_b_id"]])
+        rows.append([r[k] for k in cols])
+    write("interaction", cols, rows)
+    write("orthology", ["human_gene_id", "model_gene_id"],
+          sorted((gid[h], gid[m]) for h, m in orthology))
+    write("essentiality", ["gene_id", "is_essential"],
+          ((gid[e], 1 if v else 0) for e, v in sorted(essentiality.items())))
+    write("essentiality_evidence", ["gene_id", "pubmed_id"], sorted((gid[e], p) for e, p in evidence))
 
     if warnings:
         print(f"{len(warnings)} Warnungen, z. B.:", *warnings[:5], sep="\n  ")

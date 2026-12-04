@@ -8,4 +8,4 @@ APPEND
 INTO TABLE orthology
 FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"'
 TRAILING NULLCOLS
-    (human_entrez_id, model_entrez_id, rel_type)
+    (human_gene_id, model_gene_id)

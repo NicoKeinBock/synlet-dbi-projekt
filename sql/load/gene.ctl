@@ -8,4 +8,4 @@ APPEND
 INTO TABLE gene
 FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"'
 TRAILING NULLCOLS
-    (entrez_id, tax_id, official_symbol)
+    (gene_id, tax_id)
