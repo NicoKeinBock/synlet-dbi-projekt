@@ -5,7 +5,7 @@ digraph SynLet {
     edge  [dir=both, arrowtail=teetee, arrowhead=crowodot, color="#444444", fontname="Helvetica", fontsize=9];
 
     subgraph cluster_biogrid { label="BioGRID – genetische Interaktionen"; style="rounded,filled"; fillcolor="#e8f0fb"; color="#9db7e0"; fontsize=13;
-        ONTOLOGY_TERM; INTERACTION_PHENOTYPE; EXPERIMENTAL_SYSTEM; INTERACTION; DATA_SOURCE; PUBLICATION; }
+        ONTOLOGY_TERM; INTERACTION_PHENOTYPE; EXPERIMENTAL_SYSTEM; SYSTEM_NOTE; INTERACTION; DATA_SOURCE; PUBLICATION; }
     subgraph cluster_core { label="Gemeinsame Basis"; style="rounded,filled"; fillcolor="#f4f4f4"; color="#bbbbbb"; fontsize=13;
         ORGANISM; GENE; GENE_SYNONYM; GENE_ACCESSION; }
     subgraph cluster_oma { label="OMA – Orthologie"; style="rounded,filled"; fillcolor="#e7f5ea"; color="#9cd0a8"; fontsize=13;
@@ -53,6 +53,11 @@ digraph SynLet {
         <tr><td></td><td align="left">name</td><td align="left">VARCHAR</td></tr>
         <tr><td></td><td align="left">system_type</td><td align="left">VARCHAR</td></tr>
         <tr><td>UK</td><td align="left">psi_mi_code</td><td align="left">VARCHAR</td></tr></table>>];
+    SYSTEM_NOTE [shape=note, style=filled, fillcolor="#fffbe6", color="#c9b458", fontsize=10, margin="0.12,0.08", label=<<table border="0" cellborder="0" cellspacing="0" cellpadding="1">
+        <tr><td align="left"><b>EXPERIMENTAL_SYSTEM: 3 Zeilen</b></td><td></td><td></td></tr>
+        <tr><td align="left">Synthetic Lethality</td><td align="left">  MI:2370  </td><td align="left">Stärke 1</td></tr>
+        <tr><td align="left">Synthetic Growth Defect</td><td align="left">  MI:2369  </td><td align="left">Stärke 2</td></tr>
+        <tr><td align="left">Negative Genetic</td><td align="left">  MI:2373  </td><td align="left">Stärke 3</td></tr></table>>];
     PUBLICATION [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="white">
         <tr><td colspan="3" bgcolor="#dddddd"><b>PUBLICATION</b></td></tr>
         <tr><td>PK</td><td align="left">pubmed_id</td><td align="left">INTEGER</td></tr>
@@ -103,6 +108,7 @@ digraph SynLet {
     GENE -> OMA_PROTEIN [arrowtail=teeodot];
     GENE -> ESSENTIALITY [arrowhead=teeodot];
     EXPERIMENTAL_SYSTEM -> INTERACTION;
+    SYSTEM_NOTE -> EXPERIMENTAL_SYSTEM [dir=none, style=dashed, color="#c9b458"];
     PUBLICATION -> INTERACTION [arrowtail=teeodot];
     DATA_SOURCE -> INTERACTION;
     INTERACTION -> INTERACTION_PHENOTYPE;

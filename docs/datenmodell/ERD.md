@@ -106,6 +106,14 @@ erDiagram
     }
 ```
 
+`EXPERIMENTAL_SYSTEM` enthält drei Zeilen, nach Stärke der Evidenz:
+
+| system_id | name | psi_mi_code | Stärke |
+|---:|---|---|---:|
+| 1 | Synthetic Lethality | MI:2370 | 1 |
+| 2 | Synthetic Growth Defect | MI:2369 | 2 |
+| 3 | Negative Genetic | MI:2373 | 3 |
+
 ## Entscheidungen
 
 | Entscheidung | Begründung |
