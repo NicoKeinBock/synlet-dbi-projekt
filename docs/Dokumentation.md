@@ -72,7 +72,7 @@ Nachprüfbar mit Abfrage 8 in `sql/queries.sql` (Zeilen „Synthetic Lethality�
 
 # 5 Datenmodell
 
-![ER-Diagramm (Crow's-Foot-Notation)](datenmodell/erd.png)
+![ER-Diagramm (Crow's-Foot-Notation)](datenmodell/erd.svg)
 
 Eine bearbeitbare Version liegt am Whiteboard (Link im README), eine Mermaid-Version in `docs/datenmodell/ERD.md`.
 

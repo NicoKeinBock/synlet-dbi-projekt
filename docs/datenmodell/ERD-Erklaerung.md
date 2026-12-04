@@ -8,7 +8,7 @@ lang: de
 
 > In der Mitte steht **GENE**. Alle drei Datenquellen hängen über die **Entrez-ID** daran: BioGRID sagt, *welche Gene sich gegenseitig ersetzen* (synthetisch letal oder schwächer), OMA sagt, *welches Gen in Maus und Hefe welchem menschlichen Gen entspricht*, SNAP sagt, *welche menschlichen Gene essentiell sind*.
 
-![](erd.png)
+![](erd.svg)
 
 # Zahlen zum Merken
 

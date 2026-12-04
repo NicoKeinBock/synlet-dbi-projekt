@@ -24,7 +24,7 @@ Ergebnis: **PARP1** an erster Stelle: synthetisch letal, gestützt durch Mensch 
 |---|---|
 | `docs/Dokumentation.pdf` / `.md` | Projektdokumentation (Annahmen, Entscheidungen, Import, Abfragen, Einschränkungen) |
 | `docs/datenmodell/ERD-Erklaerung.pdf` / `.md` | Spickzettel zur Präsentation: ERD lesen, die vier Bereiche, BRCA1-Beispiel, wahrscheinliche Fragen |
-| `docs/datenmodell/erd.png` / `.svg` / `.dot` | ER-Diagramm in Crow's-Foot-Notation (Graphviz) |
+| `docs/datenmodell/erd.svg` / `.dot` | ER-Diagramm in Crow's-Foot-Notation (Graphviz) |
 | `docs/datenmodell/ERD.md` | ER-Diagramm als Mermaid (wird auf GitHub gerendert) und Annahmen |
 | `sql/schema.sql` | Tabellen, Schlüssel, Constraints, Indizes |
 | `sql/import.sql` | Lädt `build/*.csv` mit `\copy` |
