@@ -8,7 +8,7 @@ lang: de
 
 | | |
 |---|---|
-| **Gruppe** | Klug, Kranebitter, Scheuringer *(vierten Namen ergänzen)* |
+| **Gruppe** | Klug, Kranebitter, Scheuringer, Ungerhofer |
 | **Organismen** | *Mus musculus* (Hausmaus), *Saccharomyces cerevisiae* (Bierhefe), *Homo sapiens* (Mensch) |
 | **DBMS** | PostgreSQL (getestet mit Version 16) |
 | **Repository** | <https://github.com/NicoKeinBock/synlet-dbi-projekt> |
@@ -70,9 +70,9 @@ Nachprüfbar mit Abfrage 8 in `sql/queries.sql`. Gezählt werden nur Orthologe, 
 
 # 5 Datenmodell
 
-![ER-Diagramm (Crow's-Foot-Notation)](erd.png)
+![ER-Diagramm (Crow's-Foot-Notation)](datenmodell/erd.png)
 
-Eine bearbeitbare Version liegt am Whiteboard (Link im README), eine Mermaid-Version in `docs/ERD.md`.
+Eine bearbeitbare Version liegt am Whiteboard (Link im README), eine Mermaid-Version in `docs/datenmodell/ERD.md`.
 
 ## 5.1 Tabellen
 
@@ -180,15 +180,15 @@ Das ist das bekannteste Beispiel für synthetische Letalität in der Krebsforsch
 
 # 8 Annahmen
 
-Diese Punkte haben wir noch nicht mit der Auftraggeberin geklärt. Wir sind daher von folgenden Annahmen ausgegangen:
+Diese Punkte gibt die Angabe nicht eindeutig vor. Wir haben sie wie folgt entschieden:
 
-| Frage | Annahme |
-|---|---|
-| Nur Synthetic Lethality oder alle genetischen Interaktionen? | Nur Synthetic Lethality (`MI:2370`) |
-| Werden Patient:innen bzw. die Mutation von Gen X gespeichert? | Nein, Gen X ist nur ein Parameter der Abfrage |
-| Welches DBMS? | PostgreSQL. Für Oracle: `BOOLEAN` → `NUMBER(1)`, `TEXT` → `CLOB`, `SERIAL` → `IDENTITY` |
-| Nur 1:1-Orthologe oder alle Typen? | Alle. Der Typ wird mit ausgegeben und kann zum Filtern verwendet werden |
-| Gen X ist ein menschliches Gen | Ja, die Funktionen suchen Gen X nur unter den menschlichen Genen |
+| Frage | Entscheidung | Begründung |
+|---|---|---|
+| Nur Synthetic Lethality oder alle genetischen Interaktionen? | Nur Synthetic Lethality (`MI:2370`) | Die Wissenschaftlerin fragt nach SL-Partnern. Andere genetische Interaktionen (z. B. Synthetic Growth Defect) bedeuten nicht, dass die Zelle stirbt, und würden das Ergebnis verwässern. Über `experimental_system` könnte man sie später ohne Schemaänderung ergänzen. |
+| Werden Patient:innen bzw. die Mutation von Gen X gespeichert? | Nein, Gen X ist nur ein Parameter der Abfrage | Für die Frage reicht das Gen. Patientendaten sind Gesundheitsdaten und nach DSGVO besonders geschützt. Was man nicht speichert, muss man nicht schützen. |
+| Welches DBMS? | PostgreSQL | Frei verfügbar, schneller CSV-Import mit `\copy`, Funktionen in PL/pgSQL. Für Oracle: `BOOLEAN` → `NUMBER(1)`, `TEXT` → `CLOB`, `SERIAL` → `IDENTITY`. |
+| Nur 1:1-Orthologe oder alle Typen? | Alle Typen | Bei der Hefe sind nur 1.073 von 3.124 Paaren 1:1 (34 %), bei der Maus 16.122 von 22.292 (72 %). Mit nur 1:1 ginge der Großteil der Hefe-Evidenz verloren. Der Typ wird mit ausgegeben und kann zum Filtern verwendet werden. |
+| Ist Gen X ein menschliches Gen? | Ja | Die Patientin ist ein Mensch. Die Funktionen suchen Gen X deshalb nur unter den menschlichen Genen. |
 
 # 9 Einschränkungen
 
@@ -200,14 +200,17 @@ Diese Punkte haben wir noch nicht mit der Auftraggeberin geklärt. Wir sind dahe
 
 # 10 Verantwortlichkeiten
 
-*Bitte vor der Abgabe ausfüllen.*
-
-| Person | Aufgaben |
+| Arbeitspaket | Verantwortlich |
 |---|---|
-| Klug | |
-| Kranebitter | |
-| Scheuringer | |
-| *(vierter Name)* | |
+| Datenbeschaffung (BioGRID, OMA, SNAP) und Datenanalyse | Kranebitter |
+| ID-Mapping und Abdeckungsprüfung (`check_coverage.py`) | Ungerhofer |
+| ER-Diagramm und Datenmodell | Klug |
+| Schema (`schema.sql`) | Klug |
+| Import (`prepare_import.py`, `import.sql`) | Kranebitter |
+| Funktionen und Views (`procedures.sql`) | Scheuringer |
+| Analyse-Abfragen (`queries.sql`) | Scheuringer |
+| Dokumentation | Ungerhofer |
+| Präsentation | alle |
 
 # 11 Quellen
 

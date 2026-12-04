@@ -1,4 +1,4 @@
-// SynLet ERD (Crow's-Foot-Notation). Rendern: dot -Tpng -Gdpi=150 docs/erd.dot -o docs/erd.png
+// SynLet ERD (Crow's-Foot-Notation). Rendern: dot -Tpng -Gdpi=150 docs/datenmodell/erd.dot -o docs/datenmodell/erd.png
 digraph SynLet {
     graph [rankdir=LR, splines=spline, nodesep=0.45, ranksep=0.9, fontname="Helvetica", pad=0.3];
     node  [shape=plain, fontname="Helvetica", fontsize=11];

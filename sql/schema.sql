@@ -1,5 +1,5 @@
 -- SynLet – Datenbankschema (Entwurf, PostgreSQL)
--- Entspricht docs/ERD.md. Bei Oracle: BOOLEAN -> NUMBER(1), TEXT -> CLOB, VARCHAR -> VARCHAR2.
+-- Entspricht docs/datenmodell/ERD.md. Bei Oracle: BOOLEAN -> NUMBER(1), TEXT -> CLOB, VARCHAR -> VARCHAR2.
 
 DROP TABLE IF EXISTS essentiality_evidence, essentiality, orthology, oma_protein,
     interaction_phenotype, ontology_term, interaction, data_source, publication,

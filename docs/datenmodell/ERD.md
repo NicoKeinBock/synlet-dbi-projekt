@@ -118,11 +118,13 @@ erDiagram
 | `ESSENTIALITY` getrennt von `GENE` | Nur für menschliche Gene vorhanden (1 : 0..1) |
 | `DATA_SOURCE` | Unterscheidet BioGRID 5.0.263 (tab3) und 4.4.225 (MITAB) |
 
-## Offene Fragen an die Auftraggeberin
+## Annahmen
 
-| Frage | Unser Vorschlag |
+Diese Punkte gibt die Angabe nicht eindeutig vor. Begründungen in `docs/Dokumentation.md`, Abschnitt 8.
+
+| Frage | Entscheidung |
 |---|---|
 | Nur Synthetic Lethality oder alle genetischen Interaktionen aus MITAB? | Nur Synthetic Lethality (`MI:2370`) |
-| Speichern wir Patient:innen und die Mutation von Gen X? | Nein, Gen X ist nur Abfrage-Parameter |
+| Speichern wir Patient:innen und die Mutation von Gen X? | Nein, Gen X ist nur Abfrage-Parameter (Datenschutz, nicht nötig) |
 | Welches DBMS? | PostgreSQL (bei Oracle: `BOOLEAN` → `NUMBER(1)`) |
-| Nur 1:1-Orthologe oder alle Typen? | Alle, `rel_type` dient als Filter |
+| Nur 1:1-Orthologe oder alle Typen? | Alle, `rel_type` dient als Filter (bei der Hefe sind nur 34 % der Paare 1:1) |

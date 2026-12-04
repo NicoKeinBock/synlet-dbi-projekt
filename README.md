@@ -1,6 +1,6 @@
 # SynLet – DBI-Projekt
 
-Gruppe: Klug, Kranebitter, Scheuringer
+Gruppe: Klug, Kranebitter, Scheuringer, Ungerhofer
 Organismen: *Mus musculus* (Hausmaus) und *Saccharomyces cerevisiae* (Bierhefe), dazu *Homo sapiens*
 
 Ziel: synthetisch letale (SL) Genpaare aus Modellorganismen über Orthologie auf den Menschen übertragen und mit Essentiality-Daten anreichern.
@@ -23,9 +23,9 @@ Ergebnis: **PARP1**, gestützt durch Mensch und Maus, nicht essentiell. Das ist 
 | Pfad | Inhalt |
 |---|---|
 | `docs/Dokumentation.pdf` / `.md` | Projektdokumentation (Annahmen, Entscheidungen, Import, Abfragen, Einschränkungen) |
-| `docs/ERD-Erklaerung.pdf` / `.md` | Spickzettel zur Präsentation: ERD lesen, die vier Bereiche, BRCA1-Beispiel, wahrscheinliche Fragen |
-| `docs/erd.png` / `.svg` / `.dot` | ER-Diagramm in Crow's-Foot-Notation (Graphviz) |
-| `docs/ERD.md` | ER-Diagramm als Mermaid (wird auf GitHub gerendert) und offene Fragen |
+| `docs/datenmodell/ERD-Erklaerung.pdf` / `.md` | Spickzettel zur Präsentation: ERD lesen, die vier Bereiche, BRCA1-Beispiel, wahrscheinliche Fragen |
+| `docs/datenmodell/erd.png` / `.svg` / `.dot` | ER-Diagramm in Crow's-Foot-Notation (Graphviz) |
+| `docs/datenmodell/ERD.md` | ER-Diagramm als Mermaid (wird auf GitHub gerendert) und Annahmen |
 | `sql/schema.sql` | Tabellen, Schlüssel, Constraints, Indizes |
 | `sql/import.sql` | Lädt `build/*.csv` mit `\copy` |
 | `sql/procedures.sql` | Views und Funktionen: `sl_candidates`, `sl_partners`, `orthologs_of`, `find_human_gene` |
