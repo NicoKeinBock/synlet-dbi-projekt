@@ -26,11 +26,12 @@ erDiagram
     }
     GENE {
         NUMBER(10) gene_id PK "eigener Schlüssel"
+        NUMBER(10) entrez_id UK "NCBI Entrez Gene ID"
         NUMBER(7) tax_id FK
     }
     GENE_IDENTIFIER {
         NUMBER(10) gene_id PK, FK
-        VARCHAR2(20) id_type PK "ENTREZ, SYMBOL, BIOGRID, SYSTEMATIC_NAME, SYNONYM"
+        VARCHAR2(20) id_type PK "SYMBOL, BIOGRID, SYSTEMATIC_NAME, SYNONYM"
         VARCHAR2(150) id_value PK
     }
     INTERACTION {
@@ -90,9 +91,10 @@ erDiagram
 
 | Entscheidung | Begründung |
 |---|---|
-| Eigener Schlüssel `gene_id` in `GENE` | `GENE` enthält keine Fremd-IDs mehr, nur den eigenen Schlüssel und den Organismus. Alle Beziehungen zwischen Genen laufen über `gene_id` |
-| Alle IDs in `GENE_IDENTIFIER` | Entrez-ID, Symbol, BioGRID-ID, Systematic Name und Synonyme stehen dort, eine Zeile pro ID mit `id_type`. Die Entrez-ID (`id_type = 'ENTREZ'`) verbindet beim Import BioGRID, OMA und SNAP. Eindeutige Indizes sichern: jede Entrez-ID gehört zu genau einem Gen, jedes Gen hat höchstens eine Entrez-ID und ein Symbol |
-| `ORTHOLOGY` direkt mit zwei FKs auf `GENE` | OMA liefert zu jedem Paar die Entrez-IDs, beim Import wird daraus die `gene_id`. Eine eigene Tabelle für OMA-Proteine wäre nur ein ID-Mapping. Paare ohne Entrez-ID auf einer Seite fallen weg, mehrere Isoformen werden zu einem Genpaar. Den OMA-Orthologie-Typ (1:1, 1:n, …) speichern wir nicht |
+| Eigener Schlüssel `gene_id` in `GENE` | Alle Beziehungen zwischen Genen laufen über `gene_id`. Daneben steht in `GENE` nur die Entrez-ID (eindeutig, Pflichtfeld) und der Organismus |
+| Entrez-ID bleibt in `GENE` | Sie ist die eine ID, die alle drei Quellen haben, und verbindet beim Import BioGRID, OMA und SNAP. Jedes Gen hat genau eine |
+| Weitere IDs in `GENE_IDENTIFIER` | Symbol, BioGRID-ID, Systematic Name und Synonyme stehen dort, eine Zeile pro ID mit `id_type`. Ein eindeutiger Index sichert höchstens ein Symbol pro Gen |
+| `ORTHOLOGY` direkt mit zwei FKs auf `GENE` | OMA liefert zu jedem Paar die Entrez-IDs, über `GENE.entrez_id` wird daraus beim Import die `gene_id`. Eine eigene Tabelle für OMA-Proteine wäre nur ein ID-Mapping. Paare ohne Entrez-ID auf einer Seite fallen weg, mehrere Isoformen werden zu einem Genpaar. Den OMA-Orthologie-Typ (1:1, 1:n, …) speichern wir nicht |
 | Zwei FKs `gene_a_id` / `gene_b_id` in `INTERACTION` | Eine Interaktion verbindet immer zwei Gene; beide können aus verschiedenen Organismen stammen (z. B. Mensch–Hefe) |
 | `EXPERIMENTAL_SYSTEM` mit `evidence_level` | Alle drei Interaktionstypen liegen in derselben Tabelle `INTERACTION`; der Typ ist ein FK, seine Stärke steht als Spalte daneben |
 | `ESSENTIALITY` getrennt von `GENE` | Nur für menschliche Gene vorhanden (1 : 0..1) |

@@ -21,6 +21,7 @@ digraph SynLet {
     GENE [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="white">
         <tr><td colspan="3" bgcolor="#dddddd"><b>GENE</b></td></tr>
         <tr><td>PK</td><td align="left">gene_id</td><td align="left">NUMBER(10)</td></tr>
+        <tr><td>UK</td><td align="left">entrez_id</td><td align="left">NUMBER(10)</td></tr>
         <tr><td>FK</td><td align="left">tax_id</td><td align="left">NUMBER(7)</td></tr></table>>];
     GENE_IDENTIFIER [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="white">
         <tr><td colspan="3" bgcolor="#dddddd"><b>GENE_IDENTIFIER</b></td></tr>
@@ -72,8 +73,8 @@ digraph SynLet {
         <tr><td>PK/FK</td><td align="left">pubmed_id</td><td align="left">NUMBER(9)</td></tr></table>>];
     ID_NOTE [shape=note, style=filled, fillcolor="#fffbe6", color="#c9b458", fontsize=10, margin="0.12,0.08", label=<<table border="0" cellborder="0" cellspacing="0" cellpadding="1">
         <tr><td align="left"><b>id_type</b></td></tr>
-        <tr><td align="left">ENTREZ (verbindet BioGRID, OMA, SNAP)</td></tr>
-        <tr><td align="left">SYMBOL, BIOGRID, SYSTEMATIC_NAME, SYNONYM</td></tr></table>>];
+        <tr><td align="left">SYMBOL, BIOGRID, SYSTEMATIC_NAME, SYNONYM</td></tr>
+        <tr><td align="left">(die Entrez-ID steht in GENE)</td></tr></table>>];
     SYSTEM_NOTE [shape=note, style=filled, fillcolor="#fffbe6", color="#c9b458", fontsize=10, margin="0.12,0.08", label=<<table border="0" cellborder="0" cellspacing="0" cellpadding="1">
         <tr><td align="left"><b>EXPERIMENTAL_SYSTEM: 3 Zeilen</b></td><td></td><td></td></tr>
         <tr><td align="left">Synthetic Lethality</td><td align="left">  MI:2370  </td><td align="left">Stärke 1</td></tr>

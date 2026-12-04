@@ -7,8 +7,8 @@ Danach lädt scripts/load_oracle.sh diese CSVs mit SQL*Loader (Steuerdateien in 
 Übernommen werden drei genetische Interaktionstypen (siehe GI_SYSTEMS): Synthetic
 Lethality aus tab3 und MITAB, Synthetic Growth Defect und Negative Genetic aus MITAB.
 Orthologie wird über Entrez-IDs verknüpft; OMA-Proteine ohne Entrez-ID fallen weg.
-Jedes Gen bekommt einen eigenen Schlüssel gene_id. Alle IDs eines Gens (Entrez-ID,
-Symbol, BioGRID-ID, Systematic Name, Synonyme) stehen in gene_identifier.
+Jedes Gen bekommt einen eigenen Schlüssel gene_id; die Entrez-ID steht als eindeutige Spalte
+in gene. Alle weiteren IDs (Symbol, BioGRID-ID, Systematic Name, Synonyme) stehen in gene_identifier.
 
 Aufruf aus dem Repo-Ordner (nur Python-Standardbibliothek, Python >= 3.8):
     python3 scripts/prepare_import.py
@@ -292,11 +292,10 @@ def main():
     # eigener Schlüssel gene_id: fortlaufend, nach Entrez-ID sortiert
     gid = {entrez: i for i, entrez in enumerate(sorted(genes), start=1)}
     for entrez, g in genes.items():
-        add_id(entrez, "ENTREZ", str(entrez))
         add_id(entrez, "SYMBOL", g["symbol"])
 
     print("Schreibe CSVs:")
-    write("gene", ["gene_id", "tax_id"], ((gid[e], g["tax"]) for e, g in sorted(genes.items())))
+    write("gene", ["gene_id", "entrez_id", "tax_id"], ((gid[e], e, g["tax"]) for e, g in sorted(genes.items())))
     write("gene_identifier", ["gene_id", "id_type", "id_value"],
           sorted((gid[e], t, v) for e, t, v in identifiers))
     write("publication", ["pubmed_id", "first_author", "pub_year"],

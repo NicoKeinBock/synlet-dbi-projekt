@@ -298,57 +298,63 @@
 <!-- GENE -->
 <g id="node7" class="node">
 <title>GENE</title>
-<polygon fill="white" stroke="none" points="384.04,-732.2 384.04,-801.8 535.09,-801.8 535.09,-732.2 384.04,-732.2"/>
-<polygon fill="#dddddd" stroke="none" points="384.04,-778.6 384.04,-801.8 535.09,-801.8 535.09,-778.6 384.04,-778.6"/>
-<polygon fill="none" stroke="black" points="384.04,-778.6 384.04,-801.8 535.09,-801.8 535.09,-778.6 384.04,-778.6"/>
-<text xml:space="preserve" text-anchor="start" x="443.98" y="-787.9" font-family="Helvetica,sans&#45;Serif" font-weight="bold" font-size="11.00">GENE</text>
-<polygon fill="none" stroke="black" points="384.04,-755.4 384.04,-778.6 408.71,-778.6 408.71,-755.4 384.04,-755.4"/>
-<text xml:space="preserve" text-anchor="start" x="389.04" y="-762.6" font-family="Helvetica,sans&#45;Serif" font-size="11.00">PK</text>
-<polygon fill="none" stroke="black" points="408.71,-755.4 408.71,-778.6 457.86,-778.6 457.86,-755.4 408.71,-755.4"/>
-<text xml:space="preserve" text-anchor="start" x="413.71" y="-762.6" font-family="Helvetica,sans&#45;Serif" font-size="11.00">gene_id</text>
-<polygon fill="none" stroke="black" points="457.86,-755.4 457.86,-778.6 535.09,-778.6 535.09,-755.4 457.86,-755.4"/>
-<text xml:space="preserve" text-anchor="start" x="462.86" y="-762.6" font-family="Helvetica,sans&#45;Serif" font-size="11.00">NUMBER(10)</text>
-<polygon fill="none" stroke="black" points="384.04,-732.2 384.04,-755.4 408.71,-755.4 408.71,-732.2 384.04,-732.2"/>
-<text xml:space="preserve" text-anchor="start" x="389.35" y="-739.4" font-family="Helvetica,sans&#45;Serif" font-size="11.00">FK</text>
-<polygon fill="none" stroke="black" points="408.71,-732.2 408.71,-755.4 457.86,-755.4 457.86,-732.2 408.71,-732.2"/>
-<text xml:space="preserve" text-anchor="start" x="413.71" y="-739.4" font-family="Helvetica,sans&#45;Serif" font-size="11.00">tax_id</text>
-<polygon fill="none" stroke="black" points="457.86,-732.2 457.86,-755.4 535.09,-755.4 535.09,-732.2 457.86,-732.2"/>
-<text xml:space="preserve" text-anchor="start" x="462.86" y="-739.4" font-family="Helvetica,sans&#45;Serif" font-size="11.00">NUMBER(7)</text>
+<polygon fill="white" stroke="none" points="380.68,-731.6 380.68,-824.4 538.45,-824.4 538.45,-731.6 380.68,-731.6"/>
+<polygon fill="#dddddd" stroke="none" points="380.68,-801.2 380.68,-824.4 538.45,-824.4 538.45,-801.2 380.68,-801.2"/>
+<polygon fill="none" stroke="black" points="380.68,-801.2 380.68,-824.4 538.45,-824.4 538.45,-801.2 380.68,-801.2"/>
+<text xml:space="preserve" text-anchor="start" x="443.98" y="-810.5" font-family="Helvetica,sans&#45;Serif" font-weight="bold" font-size="11.00">GENE</text>
+<polygon fill="none" stroke="black" points="380.68,-778 380.68,-801.2 405.97,-801.2 405.97,-778 380.68,-778"/>
+<text xml:space="preserve" text-anchor="start" x="385.99" y="-785.2" font-family="Helvetica,sans&#45;Serif" font-size="11.00">PK</text>
+<polygon fill="none" stroke="black" points="405.97,-778 405.97,-801.2 461.22,-801.2 461.22,-778 405.97,-778"/>
+<text xml:space="preserve" text-anchor="start" x="410.97" y="-785.2" font-family="Helvetica,sans&#45;Serif" font-size="11.00">gene_id</text>
+<polygon fill="none" stroke="black" points="461.22,-778 461.22,-801.2 538.45,-801.2 538.45,-778 461.22,-778"/>
+<text xml:space="preserve" text-anchor="start" x="466.22" y="-785.2" font-family="Helvetica,sans&#45;Serif" font-size="11.00">NUMBER(10)</text>
+<polygon fill="none" stroke="black" points="380.68,-754.8 380.68,-778 405.97,-778 405.97,-754.8 380.68,-754.8"/>
+<text xml:space="preserve" text-anchor="start" x="385.68" y="-762" font-family="Helvetica,sans&#45;Serif" font-size="11.00">UK</text>
+<polygon fill="none" stroke="black" points="405.97,-754.8 405.97,-778 461.22,-778 461.22,-754.8 405.97,-754.8"/>
+<text xml:space="preserve" text-anchor="start" x="410.97" y="-762" font-family="Helvetica,sans&#45;Serif" font-size="11.00">entrez_id</text>
+<polygon fill="none" stroke="black" points="461.22,-754.8 461.22,-778 538.45,-778 538.45,-754.8 461.22,-754.8"/>
+<text xml:space="preserve" text-anchor="start" x="466.22" y="-762" font-family="Helvetica,sans&#45;Serif" font-size="11.00">NUMBER(10)</text>
+<polygon fill="none" stroke="black" points="380.68,-731.6 380.68,-754.8 405.97,-754.8 405.97,-731.6 380.68,-731.6"/>
+<text xml:space="preserve" text-anchor="start" x="386.3" y="-738.8" font-family="Helvetica,sans&#45;Serif" font-size="11.00">FK</text>
+<polygon fill="none" stroke="black" points="405.97,-731.6 405.97,-754.8 461.22,-754.8 461.22,-731.6 405.97,-731.6"/>
+<text xml:space="preserve" text-anchor="start" x="410.97" y="-738.8" font-family="Helvetica,sans&#45;Serif" font-size="11.00">tax_id</text>
+<polygon fill="none" stroke="black" points="461.22,-731.6 461.22,-754.8 538.45,-754.8 538.45,-731.6 461.22,-731.6"/>
+<text xml:space="preserve" text-anchor="start" x="466.22" y="-738.8" font-family="Helvetica,sans&#45;Serif" font-size="11.00">NUMBER(7)</text>
 </g>
 <!-- ORGANISM&#45;&gt;GENE -->
 <g id="edge1" class="edge">
 <title>ORGANISM&#45;&gt;GENE</title>
-<path fill="none" stroke="#444444" d="M266.83,-773.95C299.1,-772.78 333.96,-771.52 365,-770.39"/>
-<polygon fill="#444444" stroke="#444444" points="258.15,-779.27 257.79,-769.27 259.79,-769.2 260.15,-779.19 258.15,-779.27"/>
-<polyline fill="none" stroke="#444444" points="256.97,-774.31 261.97,-774.13"/>
-<polygon fill="#444444" stroke="#444444" points="263.15,-779.09 262.78,-769.09 264.78,-769.02 265.15,-779.01 263.15,-779.09"/>
-<polyline fill="none" stroke="#444444" points="261.97,-774.13 266.96,-773.94"/>
-<polygon fill="#444444" stroke="#444444" points="373.95,-770.07 384.1,-774.2 379.28,-769.87 383.61,-769.72 383.61,-769.72 383.61,-769.72 379.28,-769.87 383.78,-765.21 373.95,-770.07"/>
-<ellipse fill="none" stroke="#444444" cx="368.23" cy="-770.27" rx="4" ry="4"/>
+<path fill="none" stroke="#444444" d="M266.55,-778C297.72,-778 331.33,-778 361.59,-778"/>
+<polygon fill="#444444" stroke="#444444" points="257.97,-783 257.97,-773 259.97,-773 259.97,-783 257.97,-783"/>
+<polyline fill="none" stroke="#444444" points="256.97,-778 261.97,-778"/>
+<polygon fill="#444444" stroke="#444444" points="262.97,-783 262.97,-773 264.97,-773 264.97,-783 262.97,-783"/>
+<polyline fill="none" stroke="#444444" points="261.97,-778 266.97,-778"/>
+<polygon fill="#444444" stroke="#444444" points="370.59,-778 380.59,-782.5 375.93,-778 380.26,-778 380.26,-778 380.26,-778 375.93,-778 380.59,-773.5 370.59,-778"/>
+<ellipse fill="none" stroke="#444444" cx="364.87" cy="-778" rx="4" ry="4"/>
 </g>
 <!-- GENE&#45;&gt;INTERACTION -->
 <g id="edge4" class="edge">
 <title>GENE&#45;&gt;INTERACTION</title>
-<path fill="none" stroke="#444444" d="M476.19,-723.63C502.4,-662.82 558.31,-551.69 619,-466 625.21,-457.24 631.83,-448.41 638.68,-439.68"/>
-<polygon fill="#444444" stroke="#444444" points="477.39,-733.61 468.18,-729.71 468.97,-727.87 478.17,-731.77 477.39,-733.61"/>
-<polyline fill="none" stroke="#444444" points="472.4,-732.58 474.35,-727.98"/>
-<polygon fill="#444444" stroke="#444444" points="479.34,-729.01 470.14,-725.11 470.92,-723.27 480.12,-727.17 479.34,-729.01"/>
-<polyline fill="none" stroke="#444444" points="474.35,-727.98 476.3,-723.38"/>
-<polygon fill="#444444" stroke="#444444" points="644.34,-432.64 654.11,-427.67 647.68,-428.48 650.4,-425.11 650.4,-425.11 650.4,-425.11 647.68,-428.48 647.1,-422.03 644.34,-432.64"/>
-<ellipse fill="none" stroke="#444444" cx="640.75" cy="-437.1" rx="4" ry="4"/>
-<text xml:space="preserve" text-anchor="middle" x="539.11" y="-564.89" font-family="Helvetica,sans&#45;Serif" font-size="9.00">Gen A</text>
+<path fill="none" stroke="#444444" d="M480.26,-722.92C507.64,-658.19 560.47,-550.06 619,-466 625.14,-457.19 631.7,-448.33 638.51,-439.56"/>
+<polygon fill="#444444" stroke="#444444" points="481.57,-732.76 472.34,-728.9 473.11,-727.06 482.34,-730.91 481.57,-732.76"/>
+<polyline fill="none" stroke="#444444" points="476.57,-731.75 478.5,-727.14"/>
+<polygon fill="#444444" stroke="#444444" points="483.5,-728.15 474.27,-724.29 475.04,-722.45 484.27,-726.3 483.5,-728.15"/>
+<polyline fill="none" stroke="#444444" points="478.5,-727.14 480.42,-722.53"/>
+<polygon fill="#444444" stroke="#444444" points="644.14,-432.51 653.9,-427.5 647.47,-428.34 650.17,-424.95 650.17,-424.95 650.17,-424.95 647.47,-428.34 646.87,-421.88 644.14,-432.51"/>
+<ellipse fill="none" stroke="#444444" cx="640.58" cy="-436.98" rx="4" ry="4"/>
+<text xml:space="preserve" text-anchor="middle" x="540.84" y="-564.49" font-family="Helvetica,sans&#45;Serif" font-size="9.00">Gen A</text>
 </g>
 <!-- GENE&#45;&gt;INTERACTION -->
 <g id="edge5" class="edge">
 <title>GENE&#45;&gt;INTERACTION</title>
-<path fill="none" stroke="#444444" d="M486.77,-723.58C515.77,-668.72 565.54,-573.49 619,-498 626.61,-487.26 634.84,-476.42 643.36,-465.69"/>
-<polygon fill="#444444" stroke="#444444" points="487.01,-733.81 478.17,-729.13 479.11,-727.37 487.95,-732.05 487.01,-733.81"/>
-<polyline fill="none" stroke="#444444" points="482.12,-732.36 484.46,-727.94"/>
-<polygon fill="#444444" stroke="#444444" points="489.35,-729.39 480.51,-724.71 481.45,-722.95 490.29,-727.63 489.35,-729.39"/>
-<polyline fill="none" stroke="#444444" points="484.46,-727.94 486.8,-723.52"/>
-<polygon fill="#444444" stroke="#444444" points="649.07,-458.62 658.86,-453.68 652.42,-454.48 655.15,-451.11 655.15,-451.11 655.15,-451.11 652.42,-454.48 651.86,-448.02 649.07,-458.62"/>
-<ellipse fill="none" stroke="#444444" cx="645.47" cy="-463.07" rx="4" ry="4"/>
-<text xml:space="preserve" text-anchor="middle" x="549.13" y="-579.02" font-family="Helvetica,sans&#45;Serif" font-size="9.00">Gen B</text>
+<path fill="none" stroke="#444444" d="M491.09,-722.98C520.3,-664.78 567.44,-572.05 619,-498 626.53,-487.2 634.69,-476.32 643.17,-465.55"/>
+<polygon fill="#444444" stroke="#444444" points="491.66,-733.01 482.72,-728.53 483.61,-726.74 492.55,-731.22 491.66,-733.01"/>
+<polyline fill="none" stroke="#444444" points="486.74,-731.66 488.98,-727.2"/>
+<polygon fill="#444444" stroke="#444444" points="493.9,-728.54 484.96,-724.06 485.85,-722.27 494.79,-726.75 493.9,-728.54"/>
+<polyline fill="none" stroke="#444444" points="488.98,-727.2 491.22,-722.73"/>
+<polygon fill="#444444" stroke="#444444" points="648.86,-458.47 658.63,-453.5 652.2,-454.32 654.91,-450.94 654.91,-450.94 654.91,-450.94 652.2,-454.32 651.61,-447.86 648.86,-458.47"/>
+<ellipse fill="none" stroke="#444444" cx="645.27" cy="-462.93" rx="4" ry="4"/>
+<text xml:space="preserve" text-anchor="middle" x="550.54" y="-578.75" font-family="Helvetica,sans&#45;Serif" font-size="9.00">Gen B</text>
 </g>
 <!-- GENE_IDENTIFIER -->
 <g id="node8" class="node">
@@ -379,13 +385,13 @@
 <!-- GENE&#45;&gt;GENE_IDENTIFIER -->
 <g id="edge2" class="edge">
 <title>GENE&#45;&gt;GENE_IDENTIFIER</title>
-<path fill="none" stroke="#444444" d="M544.47,-770.08C576.46,-771.26 613.45,-772.62 647.66,-773.88"/>
-<polygon fill="#444444" stroke="#444444" points="535.76,-774.77 536.13,-764.77 538.13,-764.85 537.76,-774.84 535.76,-774.77"/>
-<polyline fill="none" stroke="#444444" points="534.95,-769.73 539.94,-769.92"/>
-<polygon fill="#444444" stroke="#444444" points="540.76,-774.95 541.13,-764.96 543.12,-765.03 542.76,-775.02 540.76,-774.95"/>
-<polyline fill="none" stroke="#444444" points="539.94,-769.92 544.94,-770.1"/>
-<polygon fill="#444444" stroke="#444444" points="656.55,-774.2 666.37,-779.07 661.88,-774.4 666.2,-774.56 666.2,-774.56 666.2,-774.56 661.88,-774.4 666.7,-770.07 656.55,-774.2"/>
-<ellipse fill="none" stroke="#444444" cx="650.83" cy="-773.99" rx="4" ry="4"/>
+<path fill="none" stroke="#444444" d="M548.28,-778C579.46,-778 615.01,-778 647.95,-778"/>
+<polygon fill="#444444" stroke="#444444" points="539.43,-783 539.43,-773 541.43,-773 541.43,-783 539.43,-783"/>
+<polyline fill="none" stroke="#444444" points="538.43,-778 543.43,-778"/>
+<polygon fill="#444444" stroke="#444444" points="544.43,-783 544.43,-773 546.43,-773 546.43,-783 544.43,-783"/>
+<polyline fill="none" stroke="#444444" points="543.43,-778 548.43,-778"/>
+<polygon fill="#444444" stroke="#444444" points="656.66,-778 666.66,-782.5 661.99,-778 666.32,-778 666.32,-778 666.32,-778 661.99,-778 666.66,-773.5 656.66,-778"/>
+<ellipse fill="none" stroke="#444444" cx="650.94" cy="-778" rx="4" ry="4"/>
 </g>
 <!-- ORTHOLOGY -->
 <g id="node10" class="node">
@@ -410,26 +416,26 @@
 <!-- GENE&#45;&gt;ORTHOLOGY -->
 <g id="edge6" class="edge">
 <title>GENE&#45;&gt;ORTHOLOGY</title>
-<path fill="none" stroke="#444444" d="M532.66,-728.39C559.93,-716.52 591.95,-703.5 623.21,-691.47"/>
-<polygon fill="#444444" stroke="#444444" points="526.61,-736.51 522.59,-727.35 524.42,-726.55 528.44,-735.7 526.61,-736.51"/>
-<polyline fill="none" stroke="#444444" points="523.68,-732.33 528.26,-730.32"/>
-<polygon fill="#444444" stroke="#444444" points="531.19,-734.5 527.17,-725.34 529,-724.54 533.02,-733.69 531.19,-734.5"/>
-<polyline fill="none" stroke="#444444" points="528.26,-730.32 532.84,-728.31"/>
-<polygon fill="#444444" stroke="#444444" points="631.31,-688.39 642.26,-689.04 636.3,-686.49 640.34,-684.95 640.34,-684.95 640.34,-684.95 636.3,-686.49 639.06,-680.63 631.31,-688.39"/>
-<ellipse fill="none" stroke="#444444" cx="625.96" cy="-690.42" rx="4" ry="4"/>
-<text xml:space="preserve" text-anchor="middle" x="566.08" y="-699.69" font-family="Helvetica,sans&#45;Serif" font-size="9.00">Mensch</text>
+<path fill="none" stroke="#444444" d="M547.46,-729.84C574.37,-717.43 604.57,-704.23 633.58,-692.15"/>
+<polygon fill="#444444" stroke="#444444" points="541.45,-738.14 537.24,-729.07 539.05,-728.23 543.26,-737.3 541.45,-738.14"/>
+<polyline fill="none" stroke="#444444" points="538.43,-734.03 542.97,-731.92"/>
+<polygon fill="#444444" stroke="#444444" points="545.98,-736.04 541.77,-726.96 543.58,-726.12 547.8,-735.19 545.98,-736.04"/>
+<polyline fill="none" stroke="#444444" points="542.97,-731.92 547.5,-729.82"/>
+<polygon fill="#444444" stroke="#444444" points="641.89,-688.73 652.85,-689.08 646.83,-686.7 650.83,-685.05 650.83,-685.05 650.83,-685.05 646.83,-686.7 649.43,-680.76 641.89,-688.73"/>
+<ellipse fill="none" stroke="#444444" cx="636.61" cy="-690.9" rx="4" ry="4"/>
+<text xml:space="preserve" text-anchor="middle" x="578.76" y="-700.68" font-family="Helvetica,sans&#45;Serif" font-size="9.00">Mensch</text>
 </g>
 <!-- GENE&#45;&gt;ORTHOLOGY -->
 <g id="edge7" class="edge">
 <title>GENE&#45;&gt;ORTHOLOGY</title>
-<path fill="none" stroke="#444444" d="M544.13,-745.23C586.28,-730.27 637.18,-710.34 678.96,-692.44"/>
-<polygon fill="#444444" stroke="#444444" points="537.55,-752.85 534.23,-743.41 536.12,-742.75 539.43,-752.18 537.55,-752.85"/>
-<polyline fill="none" stroke="#444444" points="534.95,-748.46 539.66,-746.8"/>
-<polygon fill="#444444" stroke="#444444" points="542.27,-751.19 538.95,-741.75 540.83,-741.09 544.15,-750.52 542.27,-751.19"/>
-<polyline fill="none" stroke="#444444" points="539.66,-746.8 544.38,-745.14"/>
-<polygon fill="#444444" stroke="#444444" points="687.08,-688.9 698.04,-689.04 691.97,-686.77 695.94,-685.04 695.94,-685.04 695.94,-685.04 691.97,-686.77 694.45,-680.79 687.08,-688.9"/>
-<ellipse fill="none" stroke="#444444" cx="681.83" cy="-691.19" rx="4" ry="4"/>
-<text xml:space="preserve" text-anchor="middle" x="638.34" y="-709.91" font-family="Helvetica,sans&#45;Serif" font-size="9.00">Maus/Hefe</text>
+<path fill="none" stroke="#444444" d="M547.53,-751.82C590.69,-734.81 642.35,-712.59 683.91,-693.1"/>
+<polygon fill="#444444" stroke="#444444" points="541.19,-759.67 537.54,-750.36 539.41,-749.63 543.05,-758.94 541.19,-759.67"/>
+<polyline fill="none" stroke="#444444" points="538.43,-755.38 543.09,-753.56"/>
+<polygon fill="#444444" stroke="#444444" points="545.84,-757.85 542.2,-748.54 544.06,-747.81 547.71,-757.12 545.84,-757.85"/>
+<polyline fill="none" stroke="#444444" points="543.09,-753.56 547.75,-751.74"/>
+<polygon fill="#444444" stroke="#444444" points="692.02,-689.24 702.98,-689 696.83,-686.94 700.74,-685.08 700.74,-685.08 700.74,-685.08 696.83,-686.94 699.11,-680.87 692.02,-689.24"/>
+<ellipse fill="none" stroke="#444444" cx="686.86" cy="-691.7" rx="4" ry="4"/>
+<text xml:space="preserve" text-anchor="middle" x="598.42" y="-713.63" font-family="Helvetica,sans&#45;Serif" font-size="9.00">Maus/Hefe</text>
 </g>
 <!-- ESSENTIALITY -->
 <g id="node11" class="node">
@@ -453,14 +459,14 @@
 <!-- GENE&#45;&gt;ESSENTIALITY -->
 <g id="edge8" class="edge">
 <title>GENE&#45;&gt;ESSENTIALITY</title>
-<path fill="none" stroke="#444444" d="M492.67,-724.84C522.35,-688.02 569.27,-634.98 619,-599 631.74,-589.78 645.97,-581.35 660.36,-573.81"/>
-<polygon fill="#444444" stroke="#444444" points="491.14,-734.77 483.32,-728.54 484.57,-726.97 492.39,-733.21 491.14,-734.77"/>
-<polyline fill="none" stroke="#444444" points="486.61,-732.44 489.73,-728.53"/>
-<polygon fill="#444444" stroke="#444444" points="494.26,-730.87 486.44,-724.63 487.69,-723.06 495.51,-729.3 494.26,-730.87"/>
-<polyline fill="none" stroke="#444444" points="489.73,-728.53 492.85,-724.62"/>
-<polygon fill="#444444" stroke="#444444" points="669.3,-563.68 673.81,-572.61 672.03,-573.51 667.51,-564.59 669.3,-563.68"/>
-<polyline fill="none" stroke="#444444" points="672.45,-567.69 667.98,-569.95"/>
-<ellipse fill="none" stroke="#444444" cx="663.97" cy="-571.98" rx="4" ry="4"/>
+<path fill="none" stroke="#444444" d="M498.74,-724.15C528.21,-685.53 571.8,-634.3 619,-599 631.3,-589.8 645.09,-581.44 659.09,-573.98"/>
+<polygon fill="#444444" stroke="#444444" points="497.64,-733.91 489.66,-727.88 490.86,-726.29 498.84,-732.31 497.64,-733.91"/>
+<polyline fill="none" stroke="#444444" points="493.04,-731.69 496.06,-727.71"/>
+<polygon fill="#444444" stroke="#444444" points="500.65,-729.92 492.67,-723.89 493.88,-722.3 501.86,-728.32 500.65,-729.92"/>
+<polyline fill="none" stroke="#444444" points="496.06,-727.71 499.07,-723.72"/>
+<polygon fill="#444444" stroke="#444444" points="668.25,-563.68 672.81,-572.58 671.03,-573.49 666.47,-564.59 668.25,-563.68"/>
+<polyline fill="none" stroke="#444444" points="671.42,-567.67 666.97,-569.95"/>
+<ellipse fill="none" stroke="#444444" cx="662.97" cy="-572" rx="4" ry="4"/>
 </g>
 <!-- ID_NOTE -->
 <g id="node9" class="node">
@@ -469,8 +475,8 @@
 <polyline fill="none" stroke="#c9b458" points="1222.59,-804.76 1222.59,-798.76"/>
 <polyline fill="none" stroke="#c9b458" points="1228.59,-798.76 1222.59,-798.76"/>
 <text xml:space="preserve" text-anchor="start" x="969.46" y="-790" font-family="Helvetica,sans&#45;Serif" font-weight="bold" font-size="10.00">id_type</text>
-<text xml:space="preserve" text-anchor="start" x="969.46" y="-774" font-family="Helvetica,sans&#45;Serif" font-size="10.00">ENTREZ (verbindet BioGRID, OMA, SNAP)</text>
-<text xml:space="preserve" text-anchor="start" x="969.46" y="-760" font-family="Helvetica,sans&#45;Serif" font-size="10.00">SYMBOL, BIOGRID, SYSTEMATIC_NAME, SYNONYM</text>
+<text xml:space="preserve" text-anchor="start" x="969.46" y="-774" font-family="Helvetica,sans&#45;Serif" font-size="10.00">SYMBOL, BIOGRID, SYSTEMATIC_NAME, SYNONYM</text>
+<text xml:space="preserve" text-anchor="start" x="969.46" y="-760" font-family="Helvetica,sans&#45;Serif" font-size="10.00">(die Entrez&#45;ID steht in GENE)</text>
 </g>
 <!-- GENE_IDENTIFIER&#45;&gt;ID_NOTE -->
 <g id="edge3" class="edge">

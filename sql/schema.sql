@@ -1,6 +1,6 @@
 -- SynLet – Datenbankschema (Oracle, ab Version 19c)
--- Entspricht docs/datenmodell/ERD.md. Jedes Gen hat einen eigenen Schlüssel gene_id; alle IDs
--- aus den Quellen (Entrez-ID, Symbol, BioGRID-ID, ...) stehen in gene_identifier.
+-- Entspricht docs/datenmodell/ERD.md. Jedes Gen hat einen eigenen Schlüssel gene_id und seine
+-- Entrez-ID (verbindet die Quellen); alle weiteren IDs (Symbol, BioGRID-ID, ...) stehen in gene_identifier.
 -- Keine TEXT- oder BOOLEAN-Spalten: Wahrheitswerte sind NUMBER(1) mit 0/1.
 
 -- Alte Tabellen entfernen (auch die aus früheren Versionen des Modells)
@@ -23,16 +23,16 @@ CREATE TABLE organism (
 );
 
 CREATE TABLE gene (
-    gene_id NUMBER(10) CONSTRAINT gene_pk PRIMARY KEY,                  -- eigener Schlüssel
-    tax_id  NUMBER(7)  NOT NULL CONSTRAINT gene_organism_fk REFERENCES organism (tax_id)
+    gene_id   NUMBER(10) CONSTRAINT gene_pk PRIMARY KEY,                -- eigener Schlüssel
+    entrez_id NUMBER(10) NOT NULL CONSTRAINT gene_entrez_uk UNIQUE,     -- NCBI Entrez Gene ID
+    tax_id    NUMBER(7)  NOT NULL CONSTRAINT gene_organism_fk REFERENCES organism (tax_id)
 );
 
--- Alle IDs eines Gens: ENTREZ (NCBI Entrez Gene ID, verbindet die Quellen), SYMBOL (z. B. BRCA1),
--- BIOGRID, SYSTEMATIC_NAME (Hefe-ORF) und SYNONYM
+-- Weitere IDs eines Gens: SYMBOL (z. B. BRCA1), BIOGRID, SYSTEMATIC_NAME (Hefe-ORF) und SYNONYM
 CREATE TABLE gene_identifier (
     gene_id  NUMBER(10)    NOT NULL CONSTRAINT gene_identifier_gene_fk REFERENCES gene (gene_id) ON DELETE CASCADE,
     id_type  VARCHAR2(20)  NOT NULL CONSTRAINT gene_identifier_type_ck
-                                    CHECK (id_type IN ('ENTREZ', 'SYMBOL', 'BIOGRID', 'SYSTEMATIC_NAME', 'SYNONYM')),
+                                    CHECK (id_type IN ('SYMBOL', 'BIOGRID', 'SYSTEMATIC_NAME', 'SYNONYM')),
     id_value VARCHAR2(150) NOT NULL,
     CONSTRAINT gene_identifier_pk PRIMARY KEY (gene_id, id_type, id_value)
 );
@@ -96,11 +96,8 @@ CREATE INDEX interaction_gene_a_ix   ON interaction (gene_a_id);
 CREATE INDEX interaction_gene_b_ix   ON interaction (gene_b_id);
 CREATE INDEX orthology_model_ix      ON orthology (model_gene_id);
 CREATE INDEX gene_identifier_val_ix  ON gene_identifier (id_type, UPPER(id_value));
--- Eine Entrez-ID gehört zu genau einem Gen; jedes Gen hat höchstens eine Entrez-ID und ein Symbol
-CREATE UNIQUE INDEX gene_identifier_entrez_uk ON gene_identifier (CASE WHEN id_type = 'ENTREZ' THEN id_value END);
-CREATE UNIQUE INDEX gene_identifier_single_uk ON gene_identifier (
-    CASE WHEN id_type IN ('ENTREZ', 'SYMBOL') THEN gene_id END,
-    CASE WHEN id_type IN ('ENTREZ', 'SYMBOL') THEN id_type END);
+-- Jedes Gen hat höchstens ein offizielles Symbol
+CREATE UNIQUE INDEX gene_identifier_symbol_uk ON gene_identifier (CASE WHEN id_type = 'SYMBOL' THEN gene_id END);
 
 -- ------------------------------------------------------------------ Stammdaten
 

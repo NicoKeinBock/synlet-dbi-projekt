@@ -20,14 +20,13 @@
 
 -- ------------------------------------------------------------------ Views
 
--- Gen mit Entrez-ID und Symbol (beide stehen in gene_identifier).
+-- Gen mit seinem Symbol (steht in gene_identifier).
 CREATE OR REPLACE VIEW v_gene AS
 SELECT g.gene_id,
+       g.entrez_id,
        g.tax_id,
-       TO_NUMBER(e.id_value) AS entrez_id,
-       s.id_value            AS official_symbol
+       s.id_value AS official_symbol
 FROM gene g
-LEFT JOIN gene_identifier e ON e.gene_id = g.gene_id AND e.id_type = 'ENTREZ'
 LEFT JOIN gene_identifier s ON s.gene_id = g.gene_id AND s.id_type = 'SYMBOL';
 
 -- Jedes Genpaar in beide Richtungen, damit man nur nach gene_id filtern muss.
@@ -127,10 +126,17 @@ CREATE OR REPLACE PACKAGE BODY synlet AS
     FUNCTION find_human_gene (p_gene VARCHAR2) RETURN NUMBER IS
         v_id gene.gene_id%TYPE;
     BEGIN
-        -- zuerst als Entrez-ID bzw. offizielles Symbol, dann als Synonym
-        FOR v_type IN (SELECT 'ENTREZ' AS t FROM dual WHERE REGEXP_LIKE(p_gene, '^[0-9]+$')
-                       UNION ALL SELECT 'SYMBOL' FROM dual
-                       UNION ALL SELECT 'SYNONYM' FROM dual) LOOP
+        -- zuerst als Entrez-ID
+        IF REGEXP_LIKE(p_gene, '^[0-9]+$') THEN
+            SELECT MIN(gene_id) INTO v_id FROM gene
+            WHERE entrez_id = TO_NUMBER(p_gene) AND tax_id = 9606;
+            IF v_id IS NOT NULL THEN
+                RETURN v_id;
+            END IF;
+        END IF;
+
+        -- dann als offizielles Symbol, zuletzt als Synonym
+        FOR v_type IN (SELECT 'SYMBOL' AS t FROM dual UNION ALL SELECT 'SYNONYM' FROM dual) LOOP
             SELECT MIN(gi.gene_id) INTO v_id
             FROM gene_identifier gi
             JOIN gene g ON g.gene_id = gi.gene_id
