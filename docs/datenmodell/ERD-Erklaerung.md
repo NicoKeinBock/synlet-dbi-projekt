@@ -18,10 +18,11 @@ lang: de
 | davon Synthetic Lethality | 20.084 (Hefe 17.777, Mensch 2.255, Maus 38) |
 | davon Synthetic Growth Defect | 29.490 |
 | davon Negative Genetic | 431.165 (fast alles Hefe) |
-| Gene | 45.689 |
-| Orthologie-Paare | 25.416 |
+| Gene | 45.348 |
+| Orthologie-Genpaare | 20.274 (Maus 17.462, Hefe 2.812) |
 | Gene mit Essentiality-Angabe | 18.528, davon 1.511 essentiell |
-| Tabellen | 14 |
+| Tabellen | 10 |
+| DBMS | Oracle, Funktionen im PL/SQL-Package `synlet` |
 
 # So liest man das Diagramm
 
@@ -40,20 +41,19 @@ Beispiel: `ORGANISM → GENE` heißt „ein Organismus hat viele Gene“, deshal
 **1. Gemeinsame Basis (grau)**
 
 - `ORGANISM`: Mensch, Maus, Hefe. PK ist die NCBI-Taxonomy-ID.
-- `GENE`: PK `entrez_id`. Jedes Gen gehört zu genau einem Organismus (1 : n).
-- `GENE_SYNONYM`, `GENE_ACCESSION`: In BioGRID stehen mehrere Werte in einem Feld (getrennt mit `|`). Für die **1. Normalform** bekommen sie eigene Tabellen.
+- `GENE`: PK `entrez_id`. Jedes Gen gehört zu genau einem Organismus (1 : n). Sonst nur noch das Symbol.
+- `GENE_IDENTIFIER`: alle anderen IDs eines Gens, eine Zeile pro ID. `id_type` sagt, welche: BioGRID-ID, Systematic Name (Hefe-ORF) oder Synonym. Synonyme stehen in BioGRID mehrfach in einem Feld (getrennt mit `|`), deshalb **1. Normalform**.
 
 **2. BioGRID (blau): die genetischen Interaktionen**
 
 - `INTERACTION`: eine Zeile pro gemessenem Genpaar. **Zwei FKs auf GENE** (`gene_a_id`, `gene_b_id`), deshalb zwei Linien.
-- `EXPERIMENTAL_SYSTEM`: der Typ der Interaktion, drei Zeilen. Synthetic Lethality (Zelle stirbt), Synthetic Growth Defect (wächst schlecht), Negative Genetic (schlechter als erwartet).
+- `EXPERIMENTAL_SYSTEM`: der Typ der Interaktion, drei Zeilen, mit Stärke `evidence_level`. 1 Synthetic Lethality (Zelle stirbt), 2 Synthetic Growth Defect (wächst schlecht), 3 Negative Genetic (schlechter als erwartet).
 - Weitere Nachschlagetabellen: `PUBLICATION` (welche Studie), `DATA_SOURCE` (welche Datei und Version).
-- `INTERACTION_PHENOTYPE`: Zwischentabelle für die n:m-Beziehung zu `ONTOLOGY_TERM` (z. B. „inviable“).
 
 **3. OMA (grün): die Orthologe**
 
-- `OMA_PROTEIN`: OMA arbeitet mit Proteinen, nicht mit Genen. Die `entrez_id` ist **optional**, weil etwa 15 % keine Entrez-ID haben.
-- `ORTHOLOGY`: verbindet zwei Proteine. `oma_id_1` ist immer der Mensch, `oma_id_2` Maus oder Hefe. Wieder zwei FKs auf dieselbe Tabelle. `rel_type` gibt den Typ an (1:1, 1:n, m:1, m:n).
+- `ORTHOLOGY`: verbindet zwei Gene direkt über ihre Entrez-IDs. `human_entrez_id` ist der Mensch, `model_entrez_id` Maus oder Hefe. Wieder **zwei FKs auf GENE**. `rel_type` gibt den Typ an (1:1, 1:n, m:1, m:n).
+- Die OMA-IDs speichern wir nicht: OMA liefert zu jedem Paar auch die Entrez-IDs. Paare ohne Entrez-ID auf einer Seite lassen wir weg.
 
 **4. SNAP (orange): essentiell oder nicht**
 
@@ -66,12 +66,12 @@ Beispiel: `ORGANISM → GENE` heißt „ein Organismus hat viele Gene“, deshal
 |---|---|---|
 | 1 | `GENE` | BRCA1 suchen, Entrez-ID 672 |
 | 2 | `INTERACTION` | BRCA1–PARP1 ist SL im Menschen (direkter Beleg) |
-| 3 | `ORTHOLOGY` über `OMA_PROTEIN` | BRCA1 entspricht in der Maus *Brca1* |
+| 3 | `ORTHOLOGY` | BRCA1 entspricht in der Maus *Brca1* |
 | 4 | `INTERACTION` | *Brca1*–*Parp1* ist SL in der Maus |
 | 5 | `ORTHOLOGY` | *Parp1* entspricht beim Menschen PARP1 (zweiter Beleg) |
 | 6 | `ESSENTIALITY` | PARP1 ist nicht essentiell, also ein gutes Medikamentenziel |
 
-Genau diesen Weg geht die Funktion `sl_candidates('BRCA1')`. PARP1 steht an erster Stelle, weil es SL ist (stärkster Typ) und von zwei Organismen gestützt wird. Das ist das bekannte Paar hinter den PARP-Hemmern (z. B. Olaparib) bei Brust- und Eierstockkrebs. Danach kommen 24 schwächere Kandidaten mit Synthetic Growth Defect oder Negative Genetic.
+Genau diesen Weg geht die Funktion `synlet.sl_candidates('BRCA1')`. PARP1 steht an erster Stelle, weil es SL ist (stärkster Typ) und von zwei Organismen gestützt wird. Das ist das bekannte Paar hinter den PARP-Hemmern (z. B. Olaparib) bei Brust- und Eierstockkrebs. Danach kommen 24 schwächere Kandidaten mit Synthetic Growth Defect oder Negative Genetic.
 
 # Wahrscheinliche Fragen
 
@@ -81,20 +81,26 @@ Sie ist die einzige ID, die alle drei Quellen haben. SNAP liefert sogar nur dies
 **Warum zwei Fremdschlüssel auf dieselbe Tabelle?**
 Eine Interaktion besteht immer aus zwei Genen. Die können sogar aus verschiedenen Arten stammen (es gibt Mensch–Hefe-Paare).
 
+**Warum keine OMA-Tabelle mehr?**
+Eine Tabelle mit OMA-Protein-IDs wäre nur ein ID-Mapping. Die Orthologie hängt jetzt direkt an der Entrez-ID wie alles andere.
+
+**Warum GENE_IDENTIFIER statt Spalten in GENE?**
+Ein Gen hat beliebig viele weitere Namen (vor allem Synonyme). Eine Spalte pro ID-Art wäre starr und oft leer; eine Tabelle mit `id_type` nimmt jede Art auf.
+
+**Warum NUMBER(1) statt BOOLEAN?**
+Oracle kennt BOOLEAN als Spaltentyp erst ab Version 23. `NUMBER(1)` mit `CHECK (is_essential IN (0, 1))` funktioniert überall.
+
 **Warum ist ESSENTIALITY keine Spalte in GENE?**
 Sie gilt nur für menschliche Gene. Bei rund 24.000 Maus- und Hefe-Genen stünde sonst NULL.
 
-**Warum OMA_PROTEIN statt direkt GENE?**
-OMA liefert Proteine, und nicht jedes hat eine Entrez-ID. Mit einer eigenen Tabelle gehen diese Orthologie-Paare nicht verloren.
-
-**Warum so viele kleine Tabellen?**
-Mehrwertige Felder (Synonyme, Accessions, Phänotypen) würden sonst die 1. Normalform verletzen.
+**Warum keine Accessions und Phänotypen?**
+Keine unserer Abfragen braucht UniProt-/RefSeq-Nummern oder Phänotyp-Begriffe. Wir speichern nur, was die Frage beantwortet.
 
 **Warum drei Interaktionstypen in einer Tabelle?**
 Alle drei haben dieselben Spalten (zwei Gene, Studie, Quelle). Der Typ ist nur ein FK auf `EXPERIMENTAL_SYSTEM`. Ein neuer Typ wäre eine neue Zeile, keine neue Tabelle.
 
 **Verdrängen die vielen Negative-Genetic-Paare nicht die SL-Paare?**
-Nein. `sl_candidates` sortiert zuerst nach Stärke (SL vor Growth Defect vor Negative Genetic). Mit `sl_candidates('X', 1)` bekommt man nur SL.
+Nein. `synlet.sl_candidates` sortiert zuerst nach Stärke (SL vor Growth Defect vor Negative Genetic). Mit `synlet.sl_candidates('X', 1)` bekommt man nur SL.
 
 **Wozu DATA_SOURCE?**
 Wir nutzen zwei BioGRID-Versionen (5.0.263 und 4.4.225). So ist bei jeder Interaktion nachvollziehbar, woher sie kommt.

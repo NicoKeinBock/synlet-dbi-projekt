@@ -7,16 +7,22 @@ Ziel: synthetisch letale (SL) Genpaare aus Modellorganismen über Orthologie auf
 
 **ERD (Whiteboard):** https://claude.ai/artifact/PZif19EJMd9ke5vmfKWYuL
 
-## Schnellstart
+## Schnellstart (Oracle ab 19c)
 
 ```bash
-python3 scripts/prepare_import.py          # Rohdaten -> build/*.csv (ca. 40 s)
-createdb synlet
-psql -d synlet -f sql/schema.sql -f sql/import.sql -f sql/procedures.sql
-psql -d synlet -c "SELECT * FROM sl_candidates('BRCA1');"
+python3 scripts/prepare_import.py                      # Rohdaten -> build/*.csv (ca. 20 s)
+sqlplus BENUTZER@//HOST:1521/SERVICE @sql/schema.sql   # Tabellen und Stammdaten
+scripts/load_oracle.sh BENUTZER@//HOST:1521/SERVICE    # CSVs mit SQL*Loader laden
+sqlplus BENUTZER@//HOST:1521/SERVICE @sql/procedures.sql
 ```
 
-Ergebnis: **PARP1** an erster Stelle: synthetisch letal, gestützt durch Mensch und Maus, nicht essentiell. Das ist das klassische SL-Paar hinter den PARP-Hemmern. Danach folgen schwächere Kandidaten (Synthetic Growth Defect, Negative Genetic). Nur SL: `sl_candidates('BRCA1', 1)`.
+```sql
+SELECT * FROM TABLE(synlet.sl_candidates('BRCA1'));
+```
+
+Ergebnis: **PARP1** an erster Stelle: synthetisch letal, gestützt durch Mensch und Maus, nicht essentiell. Das ist das klassische SL-Paar hinter den PARP-Hemmern. Danach folgen schwächere Kandidaten (Synthetic Growth Defect, Negative Genetic). Nur SL: `synlet.sl_candidates('BRCA1', 1)`.
+
+Die SQL-Dateien laufen auch in DataGrip oder SQL Developer. Ohne SQL*Loader lassen sich die CSVs aus `build/` mit dem CSV-Import von DataGrip laden (Reihenfolge wie in `scripts/load_oracle.sh`). Die Daten belegen rund 80 MB.
 
 ## Repo-Inhalt
 
@@ -26,11 +32,12 @@ Ergebnis: **PARP1** an erster Stelle: synthetisch letal, gestützt durch Mensch 
 | `docs/datenmodell/ERD-Erklaerung.pdf` / `.md` | Spickzettel zur Präsentation: ERD lesen, die vier Bereiche, BRCA1-Beispiel, wahrscheinliche Fragen |
 | `docs/datenmodell/erd.svg` / `.dot` | ER-Diagramm in Crow's-Foot-Notation (Graphviz) |
 | `docs/datenmodell/ERD.md` | ER-Diagramm als Mermaid (wird auf GitHub gerendert) und Annahmen |
-| `sql/schema.sql` | Tabellen, Schlüssel, Constraints, Indizes |
-| `sql/import.sql` | Lädt `build/*.csv` mit `\copy` |
-| `sql/procedures.sql` | Views und Funktionen: `sl_candidates`, `sl_partners`, `orthologs_of`, `find_human_gene` |
-| `sql/queries.sql` | 13 Analyse-Abfragen |
+| `sql/schema.sql` | Tabellen, Schlüssel, Constraints, Indizes, Stammdaten (Oracle) |
+| `sql/load/*.ctl` | SQL*Loader-Steuerdateien, eine pro Tabelle |
+| `sql/procedures.sql` | Views und PL/SQL-Package `synlet`: `sl_candidates`, `sl_partners`, `orthologs_of`, `find_human_gene` |
+| `sql/queries.sql` | 12 Analyse-Abfragen |
 | `scripts/prepare_import.py` | Bereitet die Rohdaten auf (nur Python-Standardbibliothek) |
+| `scripts/load_oracle.sh` | Lädt `build/*.csv` mit SQL*Loader |
 | `scripts/check_coverage.py` | Prüft die ID-Abdeckung zwischen den Datensätzen |
 | `data/` | Rohdaten von BioGRID, OMA und SNAP |
 
@@ -78,6 +85,7 @@ Abdeckung (geprüft):
 
 - **Wenig Maus-Daten:** Synthetic-Lethality-Paare in BioGRID 5.0.263: Hefe 17.777, Mensch 2.255, Maus nur 38 (+3 Mensch–Maus).
 - **MITAB-Filter:** In Spalte 7 (Detection Method) steht bei allen genetischen Interaktionen `MI:0254 (genetic interference)`. Den Typ erkennt man nur an Spalte 12, z. B. `psi-mi:"MI:2370"(synthetic lethality (sensu biogrid))`. Wir übernehmen `MI:2370` (Synthetic Lethality), `MI:2369` (Synthetic Growth Defect) und `MI:2373` (Negative Genetic).
+- **Orthologie über Entrez-IDs:** Von OMA übernehmen wir nur Paare mit Entrez-ID auf beiden Seiten (Mensch–Maus 17.462, Mensch–Hefe 2.812 Genpaare). OMA-Protein-IDs werden nicht gespeichert.
 - **Importierte Interaktionen:** 480.739, davon 20.084 Synthetic Lethality (tab3), 29.490 Synthetic Growth Defect und 431.165 Negative Genetic (beide aus MITAB 4.4.225).
 - **tab3-Spalten:** `Throughput` kann `High Throughput|Low Throughput` enthalten; `Modification` und `Tags` sind immer `-`; `Source Database` ist `BIOGRID` oder `POMBASE`.
 - **Ontology Terms** (z. B. `APO:0000112 inviable`, `HP:0001507`) sind mehrwertig, durch `|` getrennt.

@@ -1,115 +1,119 @@
--- SynLet – Datenbankschema (Entwurf, PostgreSQL)
--- Entspricht docs/datenmodell/ERD.md. Bei Oracle: BOOLEAN -> NUMBER(1), TEXT -> CLOB, VARCHAR -> VARCHAR2.
+-- SynLet – Datenbankschema (Oracle, ab Version 19c)
+-- Entspricht docs/datenmodell/ERD.md. Alle Gene werden über die NCBI Entrez Gene ID verknüpft.
+-- Keine TEXT- oder BOOLEAN-Spalten: Wahrheitswerte sind NUMBER(1) mit 0/1.
 
-DROP TABLE IF EXISTS essentiality_evidence, essentiality, orthology, oma_protein,
-    interaction_phenotype, ontology_term, interaction, data_source, publication,
-    experimental_system, gene_accession, gene_synonym, gene, organism CASCADE;
+-- Alte Tabellen entfernen (auch die aus früheren Versionen des Modells)
+BEGIN
+    FOR t IN (SELECT table_name FROM user_tables
+              WHERE table_name IN ('ESSENTIALITY_EVIDENCE', 'ESSENTIALITY', 'ORTHOLOGY', 'INTERACTION',
+                                   'DATA_SOURCE', 'PUBLICATION', 'EXPERIMENTAL_SYSTEM', 'GENE_IDENTIFIER',
+                                   'GENE', 'ORGANISM', 'OMA_PROTEIN', 'GENE_ACCESSION', 'GENE_SYNONYM',
+                                   'INTERACTION_PHENOTYPE', 'ONTOLOGY_TERM'))
+    LOOP
+        EXECUTE IMMEDIATE 'DROP TABLE ' || t.table_name || ' CASCADE CONSTRAINTS PURGE';
+    END LOOP;
+END;
+/
 
 CREATE TABLE organism (
-    tax_id          INTEGER      PRIMARY KEY,          -- 9606, 10090, 559292
-    scientific_name VARCHAR(200) NOT NULL,
-    common_name     VARCHAR(100),
-    oma_code        VARCHAR(10)  UNIQUE                -- HUMAN, MOUSE, YEAST
+    tax_id          NUMBER(7)     CONSTRAINT organism_pk PRIMARY KEY,   -- NCBI Taxonomy: 9606, 10090, 559292
+    scientific_name VARCHAR2(100) NOT NULL,
+    common_name     VARCHAR2(50)
 );
 
 CREATE TABLE gene (
-    entrez_id       INTEGER      PRIMARY KEY,
-    tax_id          INTEGER      NOT NULL REFERENCES organism (tax_id),
-    biogrid_id      INTEGER      UNIQUE,
-    official_symbol VARCHAR(100),
-    systematic_name VARCHAR(100)                       -- z. B. YNL271C (Hefe-ORF)
+    entrez_id       NUMBER(10)    CONSTRAINT gene_pk PRIMARY KEY,       -- NCBI Entrez Gene ID
+    tax_id          NUMBER(7)     NOT NULL CONSTRAINT gene_organism_fk REFERENCES organism (tax_id),
+    official_symbol VARCHAR2(50)                                         -- z. B. BRCA1
 );
 
-CREATE TABLE gene_synonym (
-    entrez_id INTEGER      NOT NULL REFERENCES gene (entrez_id) ON DELETE CASCADE,
-    synonym   VARCHAR(255) NOT NULL,
-    PRIMARY KEY (entrez_id, synonym)
+-- Fremd-IDs eines Gens aus BioGRID: BioGRID-ID, Systematic Name (Hefe-ORF), Synonyme
+CREATE TABLE gene_identifier (
+    entrez_id NUMBER(10)    NOT NULL CONSTRAINT gene_identifier_gene_fk REFERENCES gene (entrez_id) ON DELETE CASCADE,
+    id_type   VARCHAR2(20)  NOT NULL CONSTRAINT gene_identifier_type_ck
+                                     CHECK (id_type IN ('BIOGRID', 'SYSTEMATIC_NAME', 'SYNONYM')),
+    id_value  VARCHAR2(150) NOT NULL,
+    CONSTRAINT gene_identifier_pk PRIMARY KEY (entrez_id, id_type, id_value)
 );
 
-CREATE TABLE gene_accession (
-    entrez_id INTEGER     NOT NULL REFERENCES gene (entrez_id) ON DELETE CASCADE,
-    accession VARCHAR(50) NOT NULL,
-    acc_type  VARCHAR(20) NOT NULL CHECK (acc_type IN ('SWISS-PROT', 'TREMBL', 'REFSEQ')),
-    PRIMARY KEY (entrez_id, accession)
-);
-
+-- Interaktionstyp mit Stärke der Evidenz (1 = stärkste)
 CREATE TABLE experimental_system (
-    system_id   SERIAL       PRIMARY KEY,
-    name        VARCHAR(100) NOT NULL,                 -- z. B. Synthetic Lethality
-    system_type VARCHAR(20)  NOT NULL,                 -- genetic / physical
-    psi_mi_code VARCHAR(20)  UNIQUE                    -- z. B. MI:2370
+    system_id      NUMBER(3)    CONSTRAINT experimental_system_pk PRIMARY KEY,
+    name           VARCHAR2(50) NOT NULL,
+    system_type    VARCHAR2(20) NOT NULL,                                -- genetic / physical
+    psi_mi_code    VARCHAR2(10) CONSTRAINT experimental_system_psi_uk UNIQUE,
+    evidence_level NUMBER(1)    NOT NULL CONSTRAINT experimental_system_level_ck CHECK (evidence_level BETWEEN 1 AND 9)
 );
 
 CREATE TABLE publication (
-    pubmed_id    INTEGER PRIMARY KEY,
-    first_author VARCHAR(200),
-    pub_year     INTEGER
+    pubmed_id    NUMBER(9)     CONSTRAINT publication_pk PRIMARY KEY,
+    first_author VARCHAR2(100),
+    pub_year     NUMBER(4)
 );
 
 CREATE TABLE data_source (
-    source_id     SERIAL       PRIMARY KEY,
-    name          VARCHAR(50)  NOT NULL,               -- BioGRID
-    release       VARCHAR(20)  NOT NULL,               -- 5.0.263 / 4.4.225
-    file_name     VARCHAR(255) NOT NULL,
+    source_id     NUMBER(3)     CONSTRAINT data_source_pk PRIMARY KEY,
+    name          VARCHAR2(30)  NOT NULL,                                -- BioGRID, OMA, SNAP BioData
+    release       VARCHAR2(20)  NOT NULL,                                -- 5.0.263 / 4.4.225 / Datum
+    file_name     VARCHAR2(150) NOT NULL,
     download_date DATE
 );
 
 CREATE TABLE interaction (
-    interaction_id  INTEGER      PRIMARY KEY,          -- BioGRID Interaction ID
-    gene_a_id       INTEGER      NOT NULL REFERENCES gene (entrez_id),
-    gene_b_id       INTEGER      NOT NULL REFERENCES gene (entrez_id),
-    system_id       INTEGER      NOT NULL REFERENCES experimental_system (system_id),
-    pubmed_id       INTEGER      REFERENCES publication (pubmed_id),
-    source_id       INTEGER      NOT NULL REFERENCES data_source (source_id),
-    throughput      VARCHAR(50),                       -- High/Low Throughput
-    score           DECIMAL,
-    qualifications  TEXT,
-    source_database VARCHAR(20)                        -- BIOGRID / POMBASE
+    interaction_id  NUMBER(10)     CONSTRAINT interaction_pk PRIMARY KEY,   -- BioGRID Interaction ID
+    gene_a_id       NUMBER(10)     NOT NULL CONSTRAINT interaction_gene_a_fk REFERENCES gene (entrez_id),
+    gene_b_id       NUMBER(10)     NOT NULL CONSTRAINT interaction_gene_b_fk REFERENCES gene (entrez_id),
+    system_id       NUMBER(3)      NOT NULL CONSTRAINT interaction_system_fk REFERENCES experimental_system (system_id),
+    pubmed_id       NUMBER(9)      CONSTRAINT interaction_publication_fk REFERENCES publication (pubmed_id),
+    source_id       NUMBER(3)      NOT NULL CONSTRAINT interaction_source_fk REFERENCES data_source (source_id),
+    throughput      VARCHAR2(40),                                        -- High/Low Throughput
+    score           NUMBER(12, 9),
+    qualifications  VARCHAR2(1000),
+    source_database VARCHAR2(20)                                         -- BIOGRID / POMBASE
 );
 
-CREATE TABLE ontology_term (
-    term_id  VARCHAR(30)  PRIMARY KEY,                 -- z. B. APO:0000112
-    name     VARCHAR(200) NOT NULL,
-    category VARCHAR(50)
-);
-
-CREATE TABLE interaction_phenotype (
-    interaction_id INTEGER     NOT NULL REFERENCES interaction (interaction_id) ON DELETE CASCADE,
-    term_id        VARCHAR(30) NOT NULL REFERENCES ontology_term (term_id),
-    PRIMARY KEY (interaction_id, term_id)
-);
-
-CREATE TABLE oma_protein (
-    oma_id    VARCHAR(20) PRIMARY KEY,                 -- z. B. HUMAN01436
-    tax_id    INTEGER     NOT NULL REFERENCES organism (tax_id),
-    entrez_id INTEGER     REFERENCES gene (entrez_id)  -- NULL erlaubt
-);
-
+-- Orthologe Genpaare (Quelle: OMA), direkt über Entrez-IDs
 CREATE TABLE orthology (
-    oma_id_1  VARCHAR(20) NOT NULL REFERENCES oma_protein (oma_id),   -- immer Mensch
-    oma_id_2  VARCHAR(20) NOT NULL REFERENCES oma_protein (oma_id),   -- Maus oder Hefe
-    rel_type  VARCHAR(3)  NOT NULL CHECK (rel_type IN ('1:1', '1:n', 'm:1', 'm:n')),
-    oma_group INTEGER,
-    PRIMARY KEY (oma_id_1, oma_id_2)
+    human_entrez_id NUMBER(10) NOT NULL CONSTRAINT orthology_human_fk REFERENCES gene (entrez_id),
+    model_entrez_id NUMBER(10) NOT NULL CONSTRAINT orthology_model_fk REFERENCES gene (entrez_id),  -- Maus oder Hefe
+    rel_type        VARCHAR2(3) NOT NULL CONSTRAINT orthology_rel_type_ck CHECK (rel_type IN ('1:1', '1:n', 'm:1', 'm:n')),
+    CONSTRAINT orthology_pk PRIMARY KEY (human_entrez_id, model_entrez_id)
 );
 
 CREATE TABLE essentiality (
-    entrez_id    INTEGER PRIMARY KEY REFERENCES gene (entrez_id),
-    is_essential BOOLEAN NOT NULL
+    entrez_id    NUMBER(10) CONSTRAINT essentiality_pk PRIMARY KEY
+                            CONSTRAINT essentiality_gene_fk REFERENCES gene (entrez_id),
+    is_essential NUMBER(1)  NOT NULL CONSTRAINT essentiality_flag_ck CHECK (is_essential IN (0, 1))   -- 1 = essentiell
 );
 
 CREATE TABLE essentiality_evidence (
-    entrez_id INTEGER NOT NULL REFERENCES essentiality (entrez_id) ON DELETE CASCADE,
-    pubmed_id INTEGER NOT NULL REFERENCES publication (pubmed_id),
-    PRIMARY KEY (entrez_id, pubmed_id)
+    entrez_id NUMBER(10) NOT NULL CONSTRAINT ess_evidence_ess_fk REFERENCES essentiality (entrez_id) ON DELETE CASCADE,
+    pubmed_id NUMBER(9)  NOT NULL CONSTRAINT ess_evidence_publication_fk REFERENCES publication (pubmed_id),
+    CONSTRAINT essentiality_evidence_pk PRIMARY KEY (entrez_id, pubmed_id)
 );
 
-CREATE INDEX idx_interaction_gene_a ON interaction (gene_a_id);
-CREATE INDEX idx_interaction_gene_b ON interaction (gene_b_id);
-CREATE INDEX idx_oma_protein_entrez ON oma_protein (entrez_id);
-CREATE INDEX idx_orthology_oma_2    ON orthology (oma_id_2);
+CREATE INDEX interaction_gene_a_ix   ON interaction (gene_a_id);
+CREATE INDEX interaction_gene_b_ix   ON interaction (gene_b_id);
+CREATE INDEX orthology_model_ix      ON orthology (model_entrez_id);
+CREATE INDEX gene_symbol_ix          ON gene (UPPER(official_symbol));
+CREATE INDEX gene_identifier_val_ix  ON gene_identifier (id_type, UPPER(id_value));
 
-INSERT INTO organism (tax_id, scientific_name, common_name, oma_code) VALUES
-    (9606,   'Homo sapiens',                   'Mensch',   'HUMAN'),
-    (10090,  'Mus musculus',                   'Hausmaus', 'MOUSE'),
-    (559292, 'Saccharomyces cerevisiae S288c', 'Bierhefe', 'YEAST');
+-- ------------------------------------------------------------------ Stammdaten
+
+INSERT INTO organism (tax_id, scientific_name, common_name) VALUES (9606,   'Homo sapiens',                   'Mensch');
+INSERT INTO organism (tax_id, scientific_name, common_name) VALUES (10090,  'Mus musculus',                   'Hausmaus');
+INSERT INTO organism (tax_id, scientific_name, common_name) VALUES (559292, 'Saccharomyces cerevisiae S288c', 'Bierhefe');
+
+INSERT INTO experimental_system VALUES (1, 'Synthetic Lethality',     'genetic', 'MI:2370', 1);
+INSERT INTO experimental_system VALUES (2, 'Synthetic Growth Defect', 'genetic', 'MI:2369', 2);
+INSERT INTO experimental_system VALUES (3, 'Negative Genetic',        'genetic', 'MI:2373', 3);
+
+INSERT INTO data_source VALUES (1, 'BioGRID', '5.0.263', 'BIOGRID-SYSTEM-Synthetic_Lethality-5.0.263.tab3.txt', DATE '2026-11-27');
+INSERT INTO data_source VALUES (2, 'BioGRID', '4.4.225', 'BIOGRID-ORGANISM-Homo_sapiens-4.4.225.mitab.txt', DATE '2026-11-27');
+INSERT INTO data_source VALUES (3, 'BioGRID', '4.4.225', 'BIOGRID-ORGANISM-Mus_musculus-4.4.225.mitab.txt', DATE '2026-11-27');
+INSERT INTO data_source VALUES (4, 'BioGRID', '4.4.225', 'BIOGRID-ORGANISM-Saccharomyces_cerevisiae_S288c-4.4.225.mitab.txt', DATE '2026-11-27');
+INSERT INTO data_source VALUES (5, 'OMA', '2026-11-27', 'OMA-Pairs_HUMAN-MOUSE_EntrezGene.csv', DATE '2026-11-27');
+INSERT INTO data_source VALUES (6, 'OMA', '2026-11-27', 'OMA-Pairs_HUMAN-YEAST_EntrezGene.csv', DATE '2026-11-27');
+INSERT INTO data_source VALUES (7, 'SNAP BioData', '2026-11-27', 'G-HumanEssential.tsv', DATE '2026-11-27');
+
+COMMIT;
