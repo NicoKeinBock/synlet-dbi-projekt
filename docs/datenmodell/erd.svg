@@ -12,7 +12,7 @@
 <g id="clust1" class="cluster">
 <title>cluster_biogrid</title>
 <path fill="#e8f0fb" stroke="#9db7e0" d="M275.5,-528C275.5,-528 1003,-528 1003,-528 1009,-528 1015,-534 1015,-540 1015,-540 1015,-948 1015,-948 1015,-954 1009,-960 1003,-960 1003,-960 275.5,-960 275.5,-960 269.5,-960 263.5,-954 263.5,-948 263.5,-948 263.5,-540 263.5,-540 263.5,-534 269.5,-528 275.5,-528"/>
-<text text-anchor="middle" x="639.25" y="-945.6" font-family="Helvetica,sans-Serif" font-size="13.00">BioGRID – Synthetic Lethality</text>
+<text text-anchor="middle" x="639.25" y="-945.6" font-family="Helvetica,sans-Serif" font-size="13.00">BioGRID – genetische Interaktionen</text>
 </g>
 <g id="clust2" class="cluster">
 <title>cluster_core</title>

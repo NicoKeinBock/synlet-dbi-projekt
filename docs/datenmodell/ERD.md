@@ -117,6 +117,7 @@ erDiagram
 | `GENE_SYNONYM`, `GENE_ACCESSION`, `INTERACTION_PHENOTYPE` | Mehrwertige, durch `\|` getrennte Felder in BioGRID → 1. Normalform |
 | `ESSENTIALITY` getrennt von `GENE` | Nur für menschliche Gene vorhanden (1 : 0..1) |
 | `DATA_SOURCE` | Unterscheidet BioGRID 5.0.263 (tab3) und 4.4.225 (MITAB) |
+| `EXPERIMENTAL_SYSTEM` als eigene Tabelle | Synthetic Lethality, Synthetic Growth Defect und Negative Genetic liegen in derselben Tabelle `INTERACTION`; der Typ ist ein FK. Ein weiterer Typ braucht keine Schemaänderung |
 
 ## Annahmen
 
@@ -124,7 +125,7 @@ Diese Punkte gibt die Angabe nicht eindeutig vor. Begründungen in `docs/Dokumen
 
 | Frage | Entscheidung |
 |---|---|
-| Nur Synthetic Lethality oder alle genetischen Interaktionen aus MITAB? | Nur Synthetic Lethality (`MI:2370`) |
+| Welche genetischen Interaktionen? | Synthetic Lethality (`MI:2370`), Synthetic Growth Defect (`MI:2369`) und Negative Genetic (`MI:2373`), nach Stärke sortiert |
 | Speichern wir Patient:innen und die Mutation von Gen X? | Nein, Gen X ist nur Abfrage-Parameter (Datenschutz, nicht nötig) |
 | Welches DBMS? | PostgreSQL (bei Oracle: `BOOLEAN` → `NUMBER(1)`) |
 | Nur 1:1-Orthologe oder alle Typen? | Alle, `rel_type` dient als Filter (bei der Hefe sind nur 34 % der Paare 1:1) |

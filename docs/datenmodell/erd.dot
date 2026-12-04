@@ -4,7 +4,7 @@ digraph SynLet {
     node  [shape=plain, fontname="Helvetica", fontsize=11];
     edge  [dir=both, arrowtail=teetee, arrowhead=crowodot, color="#444444", fontname="Helvetica", fontsize=9];
 
-    subgraph cluster_biogrid { label="BioGRID – Synthetic Lethality"; style="rounded,filled"; fillcolor="#e8f0fb"; color="#9db7e0"; fontsize=13;
+    subgraph cluster_biogrid { label="BioGRID – genetische Interaktionen"; style="rounded,filled"; fillcolor="#e8f0fb"; color="#9db7e0"; fontsize=13;
         ONTOLOGY_TERM; INTERACTION_PHENOTYPE; EXPERIMENTAL_SYSTEM; INTERACTION; DATA_SOURCE; PUBLICATION; }
     subgraph cluster_core { label="Gemeinsame Basis"; style="rounded,filled"; fillcolor="#f4f4f4"; color="#bbbbbb"; fontsize=13;
         ORGANISM; GENE; GENE_SYNONYM; GENE_ACCESSION; }

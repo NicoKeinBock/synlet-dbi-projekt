@@ -6,7 +6,7 @@ lang: de
 
 # Der Satz zum Einstieg
 
-> In der Mitte steht **GENE**. Alle drei Datenquellen hängen über die **Entrez-ID** daran: BioGRID sagt, *welche Gene synthetisch letal sind*, OMA sagt, *welches Gen in Maus und Hefe welchem menschlichen Gen entspricht*, SNAP sagt, *welche menschlichen Gene essentiell sind*.
+> In der Mitte steht **GENE**. Alle drei Datenquellen hängen über die **Entrez-ID** daran: BioGRID sagt, *welche Gene sich gegenseitig ersetzen* (synthetisch letal oder schwächer), OMA sagt, *welches Gen in Maus und Hefe welchem menschlichen Gen entspricht*, SNAP sagt, *welche menschlichen Gene essentiell sind*.
 
 ![](erd.png)
 
@@ -14,7 +14,10 @@ lang: de
 
 | | |
 |---|---|
-| SL-Interaktionen | 20.084 (Hefe 17.777, Mensch 2.255, Maus 38) |
+| Interaktionen gesamt | 480.739 |
+| davon Synthetic Lethality | 20.084 (Hefe 17.777, Mensch 2.255, Maus 38) |
+| davon Synthetic Growth Defect | 29.490 |
+| davon Negative Genetic | 431.165 (fast alles Hefe) |
 | Gene | 45.689 |
 | Orthologie-Paare | 25.416 |
 | Gene mit Essentiality-Angabe | 18.528, davon 1.511 essentiell |
@@ -40,10 +43,11 @@ Beispiel: `ORGANISM → GENE` heißt „ein Organismus hat viele Gene“, deshal
 - `GENE`: PK `entrez_id`. Jedes Gen gehört zu genau einem Organismus (1 : n).
 - `GENE_SYNONYM`, `GENE_ACCESSION`: In BioGRID stehen mehrere Werte in einem Feld (getrennt mit `|`). Für die **1. Normalform** bekommen sie eigene Tabellen.
 
-**2. BioGRID (blau): die SL-Paare**
+**2. BioGRID (blau): die genetischen Interaktionen**
 
-- `INTERACTION`: eine Zeile pro gemessenem SL-Paar. **Zwei FKs auf GENE** (`gene_a_id`, `gene_b_id`), deshalb zwei Linien.
-- Nachschlagetabellen: `PUBLICATION` (welche Studie), `EXPERIMENTAL_SYSTEM` (welches Experiment, hier `MI:2370`), `DATA_SOURCE` (welche Datei und Version).
+- `INTERACTION`: eine Zeile pro gemessenem Genpaar. **Zwei FKs auf GENE** (`gene_a_id`, `gene_b_id`), deshalb zwei Linien.
+- `EXPERIMENTAL_SYSTEM`: der Typ der Interaktion, drei Zeilen. Synthetic Lethality (Zelle stirbt), Synthetic Growth Defect (wächst schlecht), Negative Genetic (schlechter als erwartet).
+- Weitere Nachschlagetabellen: `PUBLICATION` (welche Studie), `DATA_SOURCE` (welche Datei und Version).
 - `INTERACTION_PHENOTYPE`: Zwischentabelle für die n:m-Beziehung zu `ONTOLOGY_TERM` (z. B. „inviable“).
 
 **3. OMA (grün): die Orthologe**
@@ -67,7 +71,7 @@ Beispiel: `ORGANISM → GENE` heißt „ein Organismus hat viele Gene“, deshal
 | 5 | `ORTHOLOGY` | *Parp1* entspricht beim Menschen PARP1 (zweiter Beleg) |
 | 6 | `ESSENTIALITY` | PARP1 ist nicht essentiell, also ein gutes Medikamentenziel |
 
-Genau diesen Weg geht die Funktion `sl_candidates('BRCA1')`. Das Ergebnis ist das bekannte Paar hinter den PARP-Hemmern (z. B. Olaparib) bei Brust- und Eierstockkrebs.
+Genau diesen Weg geht die Funktion `sl_candidates('BRCA1')`. PARP1 steht an erster Stelle, weil es SL ist (stärkster Typ) und von zwei Organismen gestützt wird. Das ist das bekannte Paar hinter den PARP-Hemmern (z. B. Olaparib) bei Brust- und Eierstockkrebs. Danach kommen 24 schwächere Kandidaten mit Synthetic Growth Defect oder Negative Genetic.
 
 # Wahrscheinliche Fragen
 
@@ -75,7 +79,7 @@ Genau diesen Weg geht die Funktion `sl_candidates('BRCA1')`. Das Ergebnis ist da
 Sie ist die einzige ID, die alle drei Quellen haben. SNAP liefert sogar nur diese. Außerdem ist sie über alle Arten hinweg eindeutig.
 
 **Warum zwei Fremdschlüssel auf dieselbe Tabelle?**
-Ein SL-Paar besteht immer aus zwei Genen. Die können sogar aus verschiedenen Arten stammen (es gibt Mensch–Hefe-Paare).
+Eine Interaktion besteht immer aus zwei Genen. Die können sogar aus verschiedenen Arten stammen (es gibt Mensch–Hefe-Paare).
 
 **Warum ist ESSENTIALITY keine Spalte in GENE?**
 Sie gilt nur für menschliche Gene. Bei rund 24.000 Maus- und Hefe-Genen stünde sonst NULL.
@@ -85,6 +89,12 @@ OMA liefert Proteine, und nicht jedes hat eine Entrez-ID. Mit einer eigenen Tabe
 
 **Warum so viele kleine Tabellen?**
 Mehrwertige Felder (Synonyme, Accessions, Phänotypen) würden sonst die 1. Normalform verletzen.
+
+**Warum drei Interaktionstypen in einer Tabelle?**
+Alle drei haben dieselben Spalten (zwei Gene, Studie, Quelle). Der Typ ist nur ein FK auf `EXPERIMENTAL_SYSTEM`. Ein neuer Typ wäre eine neue Zeile, keine neue Tabelle.
+
+**Verdrängen die vielen Negative-Genetic-Paare nicht die SL-Paare?**
+Nein. `sl_candidates` sortiert zuerst nach Stärke (SL vor Growth Defect vor Negative Genetic). Mit `sl_candidates('X', 1)` bekommt man nur SL.
 
 **Wozu DATA_SOURCE?**
 Wir nutzen zwei BioGRID-Versionen (5.0.263 und 4.4.225). So ist bei jeder Interaktion nachvollziehbar, woher sie kommt.

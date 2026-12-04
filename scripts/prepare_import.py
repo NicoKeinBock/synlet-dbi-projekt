@@ -2,6 +2,8 @@
 
 Liest die BioGRID-, OMA- und SNAP-Dateien (die .gz-Dateien direkt, ohne Entpacken),
 normalisiert mehrwertige Felder und schreibt pro Tabelle eine CSV nach build/.
+Übernommen werden drei genetische Interaktionstypen (siehe GI_SYSTEMS): Synthetic
+Lethality aus tab3 und MITAB, Synthetic Growth Defect und Negative Genetic aus MITAB.
 Danach lädt sql/import.sql diese CSVs mit \\copy in PostgreSQL.
 
 Aufruf aus dem Repo-Ordner (nur Python-Standardbibliothek, Python >= 3.8):
@@ -21,6 +23,13 @@ HUMAN, MOUSE, YEAST = 9606, 10090, 559292
 ORGANISMS = {HUMAN, MOUSE, YEAST}
 OMA_PREFIX = {"HUMAN": HUMAN, "MOUSE": MOUSE, "YEAST": YEAST}
 SL_PSI_MI = "MI:2370"
+# Genetische Interaktionstypen, die wir übernehmen (PSI-MI-Code -> Name wie in BioGRID tab3).
+# Reihenfolge = Stärke der Evidenz: Zelle stirbt > wächst schlechter > schwächer als erwartet.
+GI_SYSTEMS = {
+    "MI:2370": "Synthetic Lethality",
+    "MI:2369": "Synthetic Growth Defect",
+    "MI:2373": "Negative Genetic",
+}
 DOWNLOAD_DATE = "2026-11-27"
 
 TAB3 = "BIOGRID-SYSTEM-Synthetic_Lethality-5.0.263.tab3.txt.gz"
@@ -158,6 +167,14 @@ def read_tab3():
     print(f"tab3: {len(interactions)} SL-Interaktionen übernommen, {skipped} anderer Organismen übersprungen")
 
 
+def mitab_system(field):
+    """PSI-MI-Code aus Spalte 12, z. B. psi-mi:"MI:2370"(synthetic lethality (sensu biogrid))."""
+    for code in GI_SYSTEMS:
+        if f'"{code}"' in field:
+            return code
+    return None
+
+
 # ---------------------------------------------------------------- BioGRID MITAB (4.4.225)
 def mitab_entrez(field):
     v = val(field)
@@ -184,7 +201,8 @@ def mitab_alt_ids(field):
 
 def read_mitab(source_id, filename):
     path = DATA / "synlethality" / filename
-    new_sl = rows = 0
+    new = {code: 0 for code in GI_SYSTEMS}
+    rows = 0
     with gzip.open(path, "rt", newline="", encoding="utf-8") as f:
         reader = csv.reader(f, delimiter="\t", quoting=csv.QUOTE_NONE)
         next(reader)
@@ -204,13 +222,14 @@ def read_mitab(source_id, filename):
                 for acc, acc_type in accs:
                     accessions.setdefault((entrez[i], acc), acc_type)
 
-            if SL_PSI_MI not in c[11] or None in entrez or not all(t in ORGANISMS for t in taxes):
+            code = mitab_system(c[11])
+            if code is None or None in entrez or not all(t in ORGANISMS for t in taxes):
                 continue
             iid_field = val(c[13]) or ""
             if not iid_field.startswith("biogrid:"):
                 continue
             iid = int(iid_field.split(":", 1)[1])
-            if iid in interactions:          # tab3 (neuer, vollständiger) hat Vorrang
+            if iid in interactions:          # tab3 bzw. eine frühere MITAB-Datei hat Vorrang
                 continue
             pmid = None
             for pub in split(c[8]):
@@ -224,12 +243,13 @@ def read_mitab(source_id, filename):
                 score = conf[6:]
             interactions[iid] = {
                 "interaction_id": iid, "gene_a_id": entrez[0], "gene_b_id": entrez[1],
-                "system_id": system_id("Synthetic Lethality", "genetic", SL_PSI_MI),
+                "system_id": system_id(GI_SYSTEMS[code], "genetic", code),
                 "pubmed_id": pmid, "source_id": source_id, "throughput": None,
                 "score": score, "qualifications": None, "source_database": "BIOGRID",
             }
-            new_sl += 1
-    print(f"MITAB {filename}: {rows} Zeilen gelesen, {new_sl} zusätzliche SL-Interaktionen")
+            new[code] += 1
+    added = ", ".join(f"{GI_SYSTEMS[k]} {v}" for k, v in new.items())
+    print(f"MITAB {filename}: {rows} Zeilen gelesen, neu übernommen: {added}")
 
 
 # ---------------------------------------------------------------- OMA
@@ -288,6 +308,8 @@ def write(name, header, rows):
 
 
 def main():
+    for code, name in GI_SYSTEMS.items():   # feste IDs: 1 = SL, 2 = SGD, 3 = Negative Genetic
+        system_id(name, "genetic", code)
     read_tab3()
     for sid, (filename, _) in MITAB.items():
         read_mitab(sid, filename)
