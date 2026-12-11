@@ -226,21 +226,7 @@ Diese Punkte gibt die Angabe nicht eindeutig vor. Wir haben sie wie folgt entsch
 - **Orthologie ist keine Garantie:** Ein in der Hefe gefundenes SL-Paar ist für den Menschen nur eine Hypothese, die im Labor bestätigt werden muss.
 - **Essentiality ist zellabhängig:** SNAP fasst mehrere Studien zusammen. In bestimmten Geweben kann sich die Essentiality unterscheiden.
 
-# 10 Verantwortlichkeiten
-
-| Arbeitspaket | Verantwortlich |
-|---|---|
-| Datenbeschaffung (BioGRID, OMA, SNAP) und Datenanalyse | Kranebitter |
-| ID-Mapping und Abdeckungsprüfung (`check_coverage.py`) | Ungerhofer |
-| ER-Diagramm und Datenmodell | Klug |
-| Schema (`schema.sql`) | Klug |
-| Import (`prepare_import.py`, `load_oracle.sh`) | Kranebitter |
-| Funktionen und Views (`procedures.sql`) | Scheuringer |
-| Analyse-Abfragen (`queries.sql`) | Scheuringer |
-| Dokumentation | Ungerhofer |
-| Präsentation | alle |
-
-# 11 Quellen
+# 10 Quellen
 
 - BioGRID: Stark C et al. *BioGRID: a general repository for interaction datasets.* Nucleic Acids Res. 2006;34:D535-9. <https://thebiogrid.org>
 - BioGRID Curation Guide, genetische Experimentalsysteme: <https://wiki.thebiogrid.org/doku.php/curation_guide:genetic_experimental_systems>
