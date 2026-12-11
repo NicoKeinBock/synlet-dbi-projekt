@@ -47,7 +47,7 @@ Beispiel: `ORGANISM → GENE` heißt „ein Organismus hat viele Gene“, deshal
 **2. BioGRID (blau): die genetischen Interaktionen**
 
 - `INTERACTION`: eine Zeile pro gemessenem Genpaar. **Zwei FKs auf GENE** (`gene_a_id`, `gene_b_id`), deshalb zwei Linien.
-- `EXPERIMENTAL_SYSTEM`: der Typ der Interaktion, drei Zeilen, mit Stärke `evidence_level`. 1 Synthetic Lethality (Zelle stirbt), 2 Synthetic Growth Defect (wächst schlecht), 3 Negative Genetic (schlechter als erwartet).
+- `EXPERIMENTAL_SYSTEM`: der Typ der Interaktion, drei Zeilen, mit Stärke `evidence_level`. 1 Synthetic Lethality (Zelle stirbt), 2 Negative Genetic (schlechter als erwartet), 3 Synthetic Growth Defect (wächst schlecht).
 - Weitere Nachschlagetabellen: `PUBLICATION` (welche Studie), `DATA_SOURCE` (welche Datei und Version).
 
 **3. OMA (grün): die Orthologe**
@@ -71,7 +71,7 @@ Beispiel: `ORGANISM → GENE` heißt „ein Organismus hat viele Gene“, deshal
 | 5 | `ORTHOLOGY` | *Parp1* entspricht beim Menschen PARP1 (zweiter Beleg) |
 | 6 | `ESSENTIALITY` | PARP1 ist nicht essentiell, also ein gutes Medikamentenziel |
 
-Genau diesen Weg geht die Funktion `synlet.sl_candidates('BRCA1')`. PARP1 steht an erster Stelle, weil es SL ist (stärkster Typ) und von zwei Organismen gestützt wird. Das ist das bekannte Paar hinter den PARP-Hemmern (z. B. Olaparib) bei Brust- und Eierstockkrebs. Danach kommen 24 schwächere Kandidaten mit Synthetic Growth Defect oder Negative Genetic.
+Genau diesen Weg geht die Funktion `synlet.sl_candidates('BRCA1')`. PARP1 steht an erster Stelle, weil es als einziges Gen SL ist (stärkster Typ). Das ist das bekannte Paar hinter den PARP-Hemmern (z. B. Olaparib) bei Brust- und Eierstockkrebs. Danach kommen 24 schwächere Kandidaten mit Negative Genetic oder Synthetic Growth Defect.
 
 # Wahrscheinliche Fragen
 
@@ -106,7 +106,10 @@ Keine unserer Abfragen braucht UniProt-/RefSeq-Nummern oder Phänotyp-Begriffe. 
 Alle drei haben dieselben Spalten (zwei Gene, Studie, Quelle). Der Typ ist nur ein FK auf `EXPERIMENTAL_SYSTEM`. Ein neuer Typ wäre eine neue Zeile, keine neue Tabelle.
 
 **Verdrängen die vielen Negative-Genetic-Paare nicht die SL-Paare?**
-Nein. `synlet.sl_candidates` sortiert zuerst nach Stärke (SL vor Growth Defect vor Negative Genetic). Mit `synlet.sl_candidates('X', 1)` bekommt man nur SL.
+Nein. `synlet.sl_candidates` sortiert zuerst nach Stärke (SL vor Negative Genetic vor Growth Defect). Mit `synlet.sl_candidates('X', 1)` bekommt man nur SL.
+
+**Wie wird der Rang berechnet?**
+Erstens nach dem Typ (SL vor Negative Genetic vor Growth Defect). Zweitens kommen Gene, die direkt im Menschen gemessen wurden, vor Genen nur aus Maus oder Hefe. Drittens zählt, wie oft das Genpaar vorkommt: Mehrere SL-Treffer sind besser als einer. Viertens nicht essentiell vor essentiell.
 
 **Wozu DATA_SOURCE?**
 Wir nutzen zwei BioGRID-Versionen (5.0.263 und 4.4.225). So ist bei jeder Interaktion nachvollziehbar, woher sie kommt.

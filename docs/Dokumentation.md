@@ -62,7 +62,7 @@ In der Datenbank hat jedes Gen einen eigenen Schlüssel `gene_id` und daneben se
 | OMA Mensch–Hefe-Paare ohne Entrez-ID (Mensch / Hefe) | 238 / 1 von 3.124 |
 | Übernommene Orthologie-Genpaare (Mensch–Maus / Mensch–Hefe) | 17.462 / 2.812 |
 
-Nachprüfbar mit Abfrage 8 in `sql/queries.sql` (Zeilen „Synthetic Lethality“). Gezählt werden nur Orthologe, die auf beiden Seiten eine Entrez-ID haben; nur diese kommen in die Datenbank. Mehrere OMA-Paare können auf dasselbe Genpaar fallen (verschiedene Isoformen eines Gens), daher sind es weniger Genpaare als OMA-Zeilen. `scripts/check_coverage.py` zählt auch Paare ohne menschliche Entrez-ID und kommt daher auf 46 von 50 (Maus) bzw. 1.387 von 3.661 (Hefe).
+Gezählt werden nur Orthologe, die auf beiden Seiten eine Entrez-ID haben; nur diese kommen in die Datenbank. Mehrere OMA-Paare können auf dasselbe Genpaar fallen (verschiedene Isoformen eines Gens), daher sind es weniger Genpaare als OMA-Zeilen. `scripts/check_coverage.py` zählt auch Paare ohne menschliche Entrez-ID und kommt daher auf 46 von 50 (Maus) bzw. 1.387 von 3.661 (Hefe).
 
 ## 4.3 Beobachtungen in den Rohdaten
 
@@ -155,10 +155,18 @@ Jede Evidenz hat einen Interaktionstyp mit einer Stärke (`evidence_level`):
 | Stärke | Typ | Bedeutung |
 |---:|---|---|
 | 1 | Synthetic Lethality | Zelle stirbt |
-| 2 | Synthetic Growth Defect | Zelle wächst deutlich schlechter |
-| 3 | Negative Genetic | Effekt schlechter als erwartet |
+| 2 | Negative Genetic | Effekt schlechter als erwartet |
+| 3 | Synthetic Growth Defect | Zelle wächst deutlich schlechter |
 
-Anschließend wird jeder Partner mit der Essentiality verknüpft. Sortiert wird zuerst nach dem stärksten Interaktionstyp des Partners, dann nach der Anzahl der Organismen, die das Paar stützen, dann nach Essentiality (nicht essentiell zuerst), dann nach Anzahl der Interaktionen. Mit dem zweiten Parameter lassen sich schwächere Typen ausblenden: `synlet.sl_candidates('X', 1)` liefert nur SL-Partner, `synlet.sl_candidates('X', 2)` zusätzlich Synthetic Growth Defect.
+Daraus entsteht eine Liste mit einer Zeile pro menschlichem Gen. Der **Rang** ist eine Sortierung nach diesen Kriterien; das nächste zählt erst bei Gleichstand:
+
+1. **Typ:** Synthetic Lethality vor Negative Genetic vor Synthetic Growth Defect. Es zählt der stärkste Typ des Gens.
+2. **Direkt im Menschen gemessen:** Wurde der stärkste Typ des Gens direkt im Menschen gemessen, steht es vor Genen, die nur aus Maus oder Hefe bekannt sind. Für eine Patientin ist das die wichtigere Information.
+3. **Wie oft das Genpaar vorkommt:** Jede gemessene Interaktion zählt als Treffer, auch jede Kombination über Orthologe. Zuerst zählen die Treffer des stärksten Typs, ein Gen mit zwei Synthetic-Lethality-Treffern steht also vor einem mit einem. Danach zählen die Treffer der schwächeren Typen.
+4. **Essentiality:** nicht essentiell vor essentiell.
+5. **Name** des Gens, alphabetisch.
+
+Mit dem zweiten Parameter lassen sich schwächere Typen ausblenden: `synlet.sl_candidates('X', 1)` liefert nur SL-Partner, `synlet.sl_candidates('X', 2)` zusätzlich Negative Genetic.
 
 ## 7.2 Objekte in `sql/procedures.sql`
 
@@ -169,7 +177,7 @@ Anschließend wird jeder Partner mit der Essentiality verknüpft. Sortiert wird 
 | `v_gi_pair_readable` | View: alle Interaktionen mit Typ, Symbolen, Organismen und Publikation |
 | `synlet.find_human_gene(gen)` | Findet ein menschliches Gen über Entrez-ID, Symbol oder Synonym, sonst Fehler `ORA-20001` |
 | `synlet.sl_partners(gen, level)` | Pipelined Function: alle Partner, eine Zeile pro Partner, Interaktionstyp und Evidenzweg |
-| `synlet.sl_candidates(gen, level)` | Pipelined Function: Zusammenfassung pro Partner mit stärkstem Typ und Bewertung als Medikamentenziel |
+| `synlet.sl_candidates(gen, level)` | Pipelined Function: Ergebnisliste mit Rang, Gen und stärkstem Interaktionstyp, eine Zeile pro menschlichem Gen |
 | `synlet.orthologs_of(gen)` | Pipelined Function: Orthologe eines menschlichen Gens |
 
 Die Funktionen liegen im PL/SQL-Package `synlet` und werden mit `TABLE(...)` wie eine Tabelle abgefragt.
@@ -178,32 +186,28 @@ Die Funktionen liegen im PL/SQL-Package `synlet` und werden mit `TABLE(...)` wie
 
 `SELECT * FROM TABLE(synlet.sl_candidates('BRCA1'));` liefert 25 Partner. Die ersten fünf:
 
-| partner_symbol | strongest_evidence | interaction_types | organisms | is_essential |
-|---|---|---|---|---|
-| PARP1 | Synthetic Lethality | Synthetic Lethality, Negative Genetic | Homo sapiens, Mus musculus | 0 |
-| SETX | Synthetic Growth Defect | Synthetic Growth Defect | Homo sapiens | 0 |
-| TCEA2 | Synthetic Growth Defect | Synthetic Growth Defect | Homo sapiens | 0 |
-| TCEANC | Synthetic Growth Defect | Synthetic Growth Defect | Homo sapiens | 0 |
-| TONSL | Synthetic Growth Defect | Synthetic Growth Defect | Homo sapiens | 1 |
+| rang | gen | typ |
+|---:|---|---|
+| 1 | PARP1 | Synthetic Lethality |
+| 2 | AR | Negative Genetic |
+| 3 | BRD4 | Negative Genetic |
+| 4 | CDH1 | Negative Genetic |
+| 5 | EGFR | Negative Genetic |
 
-PARP1 steht an erster Stelle. Das ist das bekannteste Beispiel für synthetische Letalität in der Krebsforschung. PARP-Hemmer wie Olaparib werden bei Brust- und Eierstockkrebs mit BRCA-Mutation eingesetzt. Unsere Datenbank findet das Paar direkt im Menschen, zusätzlich über die Maus-Orthologe *Brca1*–*Parp1* und als Negative-Genetic-Paar im Menschen. Danach folgen 6 Partner mit Synthetic Growth Defect und 18 mit Negative Genetic. Das sind schwächere Hinweise, die man im Labor prüfen müsste.
+PARP1 steht an erster Stelle. Das ist das bekannteste Beispiel für synthetische Letalität in der Krebsforschung. PARP-Hemmer wie Olaparib werden bei Brust- und Eierstockkrebs mit BRCA-Mutation eingesetzt. Unsere Datenbank findet das Paar direkt im Menschen, zusätzlich über die Maus-Orthologe *Brca1*–*Parp1* und als Negative-Genetic-Paar im Menschen. Danach folgen 18 Partner mit Negative Genetic und 6 mit Synthetic Growth Defect. Das sind schwächere Hinweise, die man im Labor prüfen müsste.
 
-Mit `synlet.sl_candidates('BRCA1', 1)` bleibt nur PARP1 übrig. `is_essential` ist 1 für essentiell und 0 für nicht essentiell.
+Mit `synlet.sl_candidates('BRCA1', 1)` bleibt nur PARP1 übrig. Die Details zu jedem Gen (Organismus, Orthologe, Anzahl der Studien, essentiell oder nicht) liefert `synlet.sl_partners('BRCA1')`.
 
-## 7.4 Weitere Abfragen in `sql/queries.sql`
+## 7.4 Abfragen in `sql/queries.sql`
 
-1. Kandidaten für Gen X aus allen drei Interaktionstypen
-2. Nur nicht-essentielle Kandidaten
-3. Jede Evidenz einzeln
-4. Orthologe von Gen X
-5. Interaktionen pro Typ und Organismus(-paar)
-6. Gene mit den meisten SL-Partnern pro Organismus
-7. Konservierte Paare im Menschen und in Maus oder Hefe, mit dem Typ auf beiden Seiten. 7 Paare sind auf beiden Seiten SL, z. B. BRCA1–PARP1 und FEN1–MRE11A
-8. Übertragbarkeit der Modellorganismus-Gene auf den Menschen, pro Typ
-9. Anteil essentieller Gene unter den menschlichen Genen pro Typ (bei SL 433 von 1.956)
-10. Orthologie-Paare pro Modellorganismus
-11. Publikationen mit den meisten Interaktionen
-12. Nur SL-Kandidaten für Gen X (`synlet.sl_candidates('X', 1)`)
+Die Abschnitte 1 (BRCA1) und 2 (SMARCA4, Rang 1: SMARCA2) enthalten dieselben vier Abfragen:
+
+1. Liste der Gene, die zu Gen X passen: Rang, Gen und Interaktionstyp
+2. Dieselbe Liste ohne essentielle Gene
+3. Details zu jedem Gen: woher die Evidenz kommt
+4. Nur Synthetic Lethality (`synlet.sl_candidates('X', 1)`)
+
+Abschnitt 3 (FEN1) zeigt das Ranking an einem Gen mit 46 Synthetic-Lethality-Partnern, zusätzlich mit der Anzahl der Treffer. Auf Rang 1 bis 6 stehen die Gene, die direkt im Menschen gemessen wurden, zuerst MRE11A mit 12 Treffern und auf Rang 4 PARP1. Danach folgen die Gene aus der Hefe, sortiert nach Treffern.
 
 # 8 Annahmen
 
@@ -223,6 +227,7 @@ Diese Punkte gibt die Angabe nicht eindeutig vor. Wir haben sie wie folgt entsch
 - **Lücken bei Entrez-IDs:** 4.371 OMA-Paare haben auf einer Seite keine Entrez-ID. Sie lassen sich nicht mit BioGRID oder SNAP verknüpfen und werden nicht importiert.
 - **Zwei BioGRID-Versionen:** Die Angabe gibt tab3 aus 5.0.263 und MITAB aus 4.4.225 vor. Synthetic Growth Defect und Negative Genetic stammen nur aus MITAB 4.4.225 und haben daher keine Angabe zum Throughput.
 - **Schwächere Evidenz überwiegt:** 90 % der Interaktionen sind Negative Genetic, fast alle aus Hochdurchsatz-Studien in der Hefe. Ein solches Paar ist nur ein Hinweis, kein SL-Beleg.
+- **Treffer sind keine unabhängigen Belege:** Jede Kombination über Orthologe zählt als Treffer. Hat ein Gen viele nahe verwandte Gene, steigt die Zahl, ohne dass mehr Studien dahinterstehen.
 - **Orthologie ist keine Garantie:** Ein in der Hefe gefundenes SL-Paar ist für den Menschen nur eine Hypothese, die im Labor bestätigt werden muss.
 - **Essentiality ist zellabhängig:** SNAP fasst mehrere Studien zusammen. In bestimmten Geweben kann sich die Essentiality unterscheiden.
 

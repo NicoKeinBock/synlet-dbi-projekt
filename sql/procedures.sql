@@ -9,14 +9,26 @@
 --      P' ~ P (Mensch)  =>  P ist ein Kandidat für den Menschen
 -- und aus drei genetischen Interaktionstypen, nach Stärke (experimental_system.evidence_level):
 --   1 Synthetic Lethality      beide Gene aus  -> Zelle stirbt
---   2 Synthetic Growth Defect  beide Gene aus  -> Zelle wächst deutlich schlechter
---   3 Negative Genetic         beide Gene aus  -> schlechter als aus den Einzeleffekten erwartet
+--   2 Negative Genetic         beide Gene aus  -> schlechter als aus den Einzeleffekten erwartet
+--   3 Synthetic Growth Defect  beide Gene aus  -> Zelle wächst deutlich schlechter
 -- Essentielle Partner (SNAP) sind schlechte Ziele, weil ihre Hemmung auch gesunde
 -- Zellen tötet.
 --
 -- Aufruf, z. B.:
 --   SELECT * FROM TABLE(synlet.sl_candidates('BRCA1'));       -- alle drei Typen
 --   SELECT * FROM TABLE(synlet.sl_candidates('BRCA1', 1));    -- nur Synthetic Lethality
+
+-- ------------------------------------------------------------------ Rangfolge der Typen
+
+-- Hier lässt sich die Reihenfolge ändern, ohne die Daten neu zu laden (1 = stärkster Typ).
+UPDATE experimental_system
+SET evidence_level = CASE psi_mi_code
+                         WHEN 'MI:2370' THEN 1      -- Synthetic Lethality
+                         WHEN 'MI:2373' THEN 2      -- Negative Genetic
+                         WHEN 'MI:2369' THEN 3      -- Synthetic Growth Defect
+                         ELSE evidence_level
+                     END;
+COMMIT;
 
 -- ------------------------------------------------------------------ Views
 
@@ -82,18 +94,11 @@ CREATE OR REPLACE PACKAGE synlet AS
     );
     TYPE partner_tab IS TABLE OF partner_rec;
 
-    -- Eine Zeile pro Partner mit Bewertung als Medikamentenziel
+    -- Ergebnisliste: eine Zeile pro menschlichem Gen
     TYPE candidate_rec IS RECORD (
-        partner_entrez     NUMBER(10),
-        partner_symbol     VARCHAR2(50),
-        strongest_evidence VARCHAR2(50),
-        interaction_types  VARCHAR2(200),
-        n_organisms        NUMBER(1),
-        organisms          VARCHAR2(400),
-        n_interactions     NUMBER(10),
-        n_publications     NUMBER(10),
-        is_essential       NUMBER(1),
-        bewertung          VARCHAR2(100)
+        rang NUMBER(5),
+        gen  VARCHAR2(50),
+        typ  VARCHAR2(50)
     );
     TYPE candidate_tab IS TABLE OF candidate_rec;
 
@@ -108,11 +113,14 @@ CREATE OR REPLACE PACKAGE synlet AS
     FUNCTION find_human_gene (p_gene VARCHAR2) RETURN NUMBER;
 
     -- Alle Partner von Gen X mit Evidenz. p_max_level: 1 = nur Synthetic Lethality,
-    -- 2 = dazu Synthetic Growth Defect, 3 = alle drei Typen (Standard).
+    -- 2 = dazu Negative Genetic, 3 = alle drei Typen (Standard).
     FUNCTION sl_partners (p_gene VARCHAR2, p_max_level NUMBER DEFAULT 3) RETURN partner_tab PIPELINED;
 
-    -- Zusammenfassung pro Partner, sortiert nach Eignung: zuerst nach Stärke der Evidenz,
-    -- dann nach Anzahl Organismen, dann nicht essentiell vor essentiell.
+    -- Ergebnisliste mit Rang, Gen und stärkstem Interaktionstyp. Rang 1 = bester Kandidat:
+    -- 1. Typ: Synthetic Lethality vor Negative Genetic vor Synthetic Growth Defect
+    -- 2. stärkster Typ direkt im Menschen gemessen vor nur in Maus/Hefe gemessen
+    -- 3. wie oft das Genpaar vorkommt (zuerst zählen die Treffer des stärksten Typs)
+    -- 4. nicht essentiell vor essentiell
     FUNCTION sl_candidates (p_gene VARCHAR2, p_max_level NUMBER DEFAULT 3) RETURN candidate_tab PIPELINED;
 
     -- Orthologe eines menschlichen Gens in Maus und Hefe.
@@ -226,47 +234,34 @@ CREATE OR REPLACE PACKAGE BODY synlet AS
         v_row candidate_rec;
     BEGIN
         FOR r IN (
-            WITH s AS (
-                SELECT * FROM TABLE(synlet.sl_partners(p_gene, p_max_level))
-            ),
-            types AS (                        -- Typen pro Partner, nach Stärke geordnet
-                SELECT t.partner_entrez,
-                       MIN(t.evidence_level) AS best_level,
-                       LISTAGG(t.interaction_type, ', ') WITHIN GROUP (ORDER BY t.evidence_level) AS type_list
-                FROM (SELECT DISTINCT partner_entrez, interaction_type, evidence_level FROM s) t
-                GROUP BY t.partner_entrez
+            WITH kandidat AS (                -- eine Zeile pro menschlichem Gen
+                SELECT partner_entrez, partner_symbol, is_essential,
+                       MIN(evidence_level) AS best_level,
+                       -- 1, wenn der stärkste Typ direkt im Menschen gemessen wurde
+                       MAX(CASE evidence_organism WHEN 'Homo sapiens' THEN 1 ELSE 0 END)
+                           KEEP (DENSE_RANK FIRST ORDER BY evidence_level) AS im_menschen,
+                       -- wie oft das Genpaar vorkommt, getrennt nach Typ
+                       SUM(CASE evidence_level WHEN 1 THEN n_interactions ELSE 0 END) AS treffer_1,
+                       SUM(CASE evidence_level WHEN 2 THEN n_interactions ELSE 0 END) AS treffer_2,
+                       SUM(CASE evidence_level WHEN 3 THEN n_interactions ELSE 0 END) AS treffer_3
+                FROM TABLE(synlet.sl_partners(p_gene, p_max_level))
+                GROUP BY partner_entrez, partner_symbol, is_essential
             )
-            SELECT s.partner_entrez, s.partner_symbol,
-                   (SELECT x.name FROM experimental_system x WHERE x.evidence_level = t.best_level) AS strongest,
-                   t.type_list,
-                   COUNT(DISTINCT s.evidence_organism) AS n_organisms,
-                   LISTAGG(DISTINCT s.evidence_organism, ', ') WITHIN GROUP (ORDER BY s.evidence_organism) AS organisms,
-                   SUM(s.n_interactions) AS n_interactions,
-                   SUM(s.n_publications) AS n_publications,
-                   s.is_essential
-            FROM s
-            JOIN types t ON t.partner_entrez = s.partner_entrez
-            GROUP BY s.partner_entrez, s.partner_symbol, s.is_essential, t.best_level, t.type_list
-            ORDER BY t.best_level,
-                     COUNT(DISTINCT s.evidence_organism) DESC,
-                     CASE s.is_essential WHEN 0 THEN 0 ELSE 1 END,
-                     SUM(s.n_interactions) DESC,
-                     s.partner_symbol
+            SELECT ROW_NUMBER() OVER (ORDER BY k.best_level,
+                                               k.im_menschen DESC,
+                                               k.treffer_1 DESC, k.treffer_2 DESC, k.treffer_3 DESC,
+                                               CASE k.is_essential WHEN 0 THEN 0 ELSE 1 END,
+                                               k.partner_symbol,
+                                               k.partner_entrez) AS rang,
+                   NVL(k.partner_symbol, 'Entrez ' || k.partner_entrez) AS gen,
+                   s.name AS typ
+            FROM kandidat k
+            JOIN experimental_system s ON s.evidence_level = k.best_level
+            ORDER BY rang
         ) LOOP
-            v_row.partner_entrez     := r.partner_entrez;
-            v_row.partner_symbol     := r.partner_symbol;
-            v_row.strongest_evidence := r.strongest;
-            v_row.interaction_types  := r.type_list;
-            v_row.n_organisms        := r.n_organisms;
-            v_row.organisms          := r.organisms;
-            v_row.n_interactions     := r.n_interactions;
-            v_row.n_publications     := r.n_publications;
-            v_row.is_essential       := r.is_essential;
-            v_row.bewertung := CASE r.is_essential
-                                   WHEN 0 THEN 'Kandidat (nicht essentiell)'
-                                   WHEN 1 THEN 'Vorsicht: essentiell, Hemmung schadet auch gesunden Zellen'
-                                   ELSE 'Essentiality unbekannt'
-                               END;
+            v_row.rang := r.rang;
+            v_row.gen  := r.gen;
+            v_row.typ  := r.typ;
             PIPE ROW (v_row);
         END LOOP;
         RETURN;

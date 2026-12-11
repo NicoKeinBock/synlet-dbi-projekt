@@ -149,11 +149,11 @@
 <text xml:space="preserve" text-anchor="start" x="25.64" y="-213" font-family="Helvetica,sans&#45;Serif" font-size="10.00">Synthetic Lethality</text>
 <text xml:space="preserve" text-anchor="start" x="196" y="-213" font-family="Helvetica,sans&#45;Serif" font-size="10.00"> &#160;MI:2370 &#160;</text>
 <text xml:space="preserve" text-anchor="start" x="245.25" y="-213" font-family="Helvetica,sans&#45;Serif" font-size="10.00">Stärke 1</text>
-<text xml:space="preserve" text-anchor="start" x="25.64" y="-199" font-family="Helvetica,sans&#45;Serif" font-size="10.00">Synthetic Growth Defect</text>
-<text xml:space="preserve" text-anchor="start" x="196" y="-199" font-family="Helvetica,sans&#45;Serif" font-size="10.00"> &#160;MI:2369 &#160;</text>
+<text xml:space="preserve" text-anchor="start" x="25.64" y="-199" font-family="Helvetica,sans&#45;Serif" font-size="10.00">Negative Genetic</text>
+<text xml:space="preserve" text-anchor="start" x="196" y="-199" font-family="Helvetica,sans&#45;Serif" font-size="10.00"> &#160;MI:2373 &#160;</text>
 <text xml:space="preserve" text-anchor="start" x="245.25" y="-199" font-family="Helvetica,sans&#45;Serif" font-size="10.00">Stärke 2</text>
-<text xml:space="preserve" text-anchor="start" x="25.64" y="-185" font-family="Helvetica,sans&#45;Serif" font-size="10.00">Negative Genetic</text>
-<text xml:space="preserve" text-anchor="start" x="196" y="-185" font-family="Helvetica,sans&#45;Serif" font-size="10.00"> &#160;MI:2373 &#160;</text>
+<text xml:space="preserve" text-anchor="start" x="25.64" y="-185" font-family="Helvetica,sans&#45;Serif" font-size="10.00">Synthetic Growth Defect</text>
+<text xml:space="preserve" text-anchor="start" x="196" y="-185" font-family="Helvetica,sans&#45;Serif" font-size="10.00"> &#160;MI:2369 &#160;</text>
 <text xml:space="preserve" text-anchor="start" x="245.25" y="-185" font-family="Helvetica,sans&#45;Serif" font-size="10.00">Stärke 3</text>
 </g>
 <!-- SYSTEM_NOTE&#45;&gt;EXPERIMENTAL_SYSTEM -->

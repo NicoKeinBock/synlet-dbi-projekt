@@ -106,8 +106,8 @@ INSERT INTO organism (tax_id, scientific_name, common_name) VALUES (10090,  'Mus
 INSERT INTO organism (tax_id, scientific_name, common_name) VALUES (559292, 'Saccharomyces cerevisiae S288c', 'Bierhefe');
 
 INSERT INTO experimental_system VALUES (1, 'Synthetic Lethality',     'genetic', 'MI:2370', 1);
-INSERT INTO experimental_system VALUES (2, 'Synthetic Growth Defect', 'genetic', 'MI:2369', 2);
-INSERT INTO experimental_system VALUES (3, 'Negative Genetic',        'genetic', 'MI:2373', 3);
+INSERT INTO experimental_system VALUES (2, 'Synthetic Growth Defect', 'genetic', 'MI:2369', 3);
+INSERT INTO experimental_system VALUES (3, 'Negative Genetic',        'genetic', 'MI:2373', 2);
 
 INSERT INTO data_source VALUES (1, 'BioGRID', '5.0.263', 'BIOGRID-SYSTEM-Synthetic_Lethality-5.0.263.tab3.txt', DATE '2026-11-27');
 INSERT INTO data_source VALUES (2, 'BioGRID', '4.4.225', 'BIOGRID-ORGANISM-Homo_sapiens-4.4.225.mitab.txt', DATE '2026-11-27');

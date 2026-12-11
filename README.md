@@ -20,7 +20,7 @@ sqlplus BENUTZER@//HOST:1521/SERVICE @sql/procedures.sql
 SELECT * FROM TABLE(synlet.sl_candidates('BRCA1'));
 ```
 
-Ergebnis: **PARP1** an erster Stelle: synthetisch letal, gestützt durch Mensch und Maus, nicht essentiell. Das ist das klassische SL-Paar hinter den PARP-Hemmern. Danach folgen schwächere Kandidaten (Synthetic Growth Defect, Negative Genetic). Nur SL: `synlet.sl_candidates('BRCA1', 1)`.
+Ergebnis: **PARP1** an erster Stelle: synthetisch letal, gestützt durch Mensch und Maus, nicht essentiell. Das ist das klassische SL-Paar hinter den PARP-Hemmern. Danach folgen schwächere Kandidaten (Negative Genetic, Synthetic Growth Defect). Nur SL: `synlet.sl_candidates('BRCA1', 1)`.
 
 Die SQL-Dateien laufen auch in DataGrip oder SQL Developer. Ohne SQL*Loader lassen sich die CSVs aus `build/` mit dem CSV-Import von DataGrip laden (Reihenfolge wie in `scripts/load_oracle.sh`). Die Daten belegen rund 80 MB.
 
@@ -35,7 +35,7 @@ Die SQL-Dateien laufen auch in DataGrip oder SQL Developer. Ohne SQL*Loader lass
 | `sql/schema.sql` | Tabellen, Schlüssel, Constraints, Indizes, Stammdaten (Oracle) |
 | `sql/load/*.ctl` | SQL*Loader-Steuerdateien, eine pro Tabelle |
 | `sql/procedures.sql` | Views und PL/SQL-Package `synlet`: `sl_candidates`, `sl_partners`, `orthologs_of`, `find_human_gene` |
-| `sql/queries.sql` | 12 Analyse-Abfragen |
+| `sql/queries.sql` | Abfragen für BRCA1, SMARCA4 und FEN1: die Ergebnisliste für ein Gen und ihre Varianten |
 | `scripts/prepare_import.py` | Bereitet die Rohdaten auf (nur Python-Standardbibliothek) |
 | `scripts/load_oracle.sh` | Lädt `build/*.csv` mit SQL*Loader |
 | `scripts/check_coverage.py` | Prüft die ID-Abdeckung zwischen den Datensätzen |

@@ -78,8 +78,8 @@ digraph SynLet {
     SYSTEM_NOTE [shape=note, style=filled, fillcolor="#fffbe6", color="#c9b458", fontsize=10, margin="0.12,0.08", label=<<table border="0" cellborder="0" cellspacing="0" cellpadding="1">
         <tr><td align="left"><b>EXPERIMENTAL_SYSTEM: 3 Zeilen</b></td><td></td><td></td></tr>
         <tr><td align="left">Synthetic Lethality</td><td align="left">  MI:2370  </td><td align="left">Stärke 1</td></tr>
-        <tr><td align="left">Synthetic Growth Defect</td><td align="left">  MI:2369  </td><td align="left">Stärke 2</td></tr>
-        <tr><td align="left">Negative Genetic</td><td align="left">  MI:2373  </td><td align="left">Stärke 3</td></tr></table>>];
+        <tr><td align="left">Negative Genetic</td><td align="left">  MI:2373  </td><td align="left">Stärke 2</td></tr>
+        <tr><td align="left">Synthetic Growth Defect</td><td align="left">  MI:2369  </td><td align="left">Stärke 3</td></tr></table>>];
 
     ORGANISM -> GENE;
     GENE -> GENE_IDENTIFIER;

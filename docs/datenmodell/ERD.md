@@ -84,8 +84,8 @@ erDiagram
 | system_id | name | psi_mi_code | evidence_level |
 |---:|---|---|---:|
 | 1 | Synthetic Lethality | MI:2370 | 1 |
-| 2 | Synthetic Growth Defect | MI:2369 | 2 |
-| 3 | Negative Genetic | MI:2373 | 3 |
+| 3 | Negative Genetic | MI:2373 | 2 |
+| 2 | Synthetic Growth Defect | MI:2369 | 3 |
 
 ## Entscheidungen
 
@@ -108,7 +108,7 @@ Diese Punkte gibt die Angabe nicht eindeutig vor. Begründungen in `docs/Dokumen
 
 | Frage | Entscheidung |
 |---|---|
-| Welche genetischen Interaktionen? | Synthetic Lethality (`MI:2370`), Synthetic Growth Defect (`MI:2369`) und Negative Genetic (`MI:2373`), nach Stärke sortiert |
+| Welche genetischen Interaktionen? | Synthetic Lethality (`MI:2370`), Negative Genetic (`MI:2373`) und Synthetic Growth Defect (`MI:2369`), nach Stärke sortiert |
 | Speichern wir Patient:innen und die Mutation von Gen X? | Nein, Gen X ist nur Abfrage-Parameter (Datenschutz, nicht nötig) |
 | Welches DBMS? | Oracle (ab 19c) |
 | Nur 1:1-Orthologe oder alle? | Alle Orthologie-Paare; der Typ wird nicht gespeichert (bei der Hefe wären nur 36 % der Paare 1:1) |
