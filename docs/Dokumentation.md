@@ -10,7 +10,7 @@ lang: de
 |---|---|
 | **Gruppe** | Klug, Kranebitter, Scheuringer, Ungerhofer |
 | **Organismen** | *Mus musculus* (Hausmaus), *Saccharomyces cerevisiae* (Bierhefe), *Homo sapiens* (Mensch) |
-| **DBMS** | Oracle ab 19c (getestet mit Oracle Database 23ai Free) |
+| **DBMS** | Oracle ab 19c (läuft auf dem Schulserver, zusätzlich getestet mit Oracle Database 23ai Free) |
 | **Repository** | <https://github.com/NicoKeinBock/synlet-dbi-projekt> |
 
 **Auftrag:** Eine Wissenschaftlerin aus der Krebsforschung hat eine Patientin mit einem mutierten Gen X. Sie möchte wissen, welche Gene mit X *synthetisch letal* sind. Wenn man ein solches Partnergen medikamentös hemmt, sterben nur die Krebszellen (dort ist X bereits defekt). Gesunde Zellen haben ein intaktes X und überleben.
@@ -139,7 +139,7 @@ sqlplus BENUTZER@//HOST:1521/SERVICE @sql/procedures.sql
 
 `schema.sql`, `procedures.sql` und `queries.sql` lassen sich genauso in DataGrip oder SQL Developer ausführen. Ohne SQL*Loader kann man die CSVs aus `build/` auch mit dem CSV-Import von DataGrip laden, in der Reihenfolge von `scripts/load_oracle.sh`.
 
-Aufbereiten dauert etwa 20 Sekunden, das Laden mit SQL*Loader etwa 5 Sekunden. Die Daten belegen in Oracle rund 80 MB.
+Aufbereiten dauert etwa 20 Sekunden, das Laden mit SQL*Loader lokal etwa 5 Sekunden, auf dem Schulserver gut eine Minute. Die Daten belegen in Oracle rund 80 MB.
 
 # 7 Abfragen und Funktionen
 
@@ -222,7 +222,6 @@ Diese Punkte gibt die Angabe nicht eindeutig vor. Wir haben sie wie folgt entsch
 - **Maus:** Mit 38 SL-Paaren (dazu 10 Synthetic Growth Defect und 242 Negative Genetic) trägt die Maus kaum zu den Ergebnissen bei. Für 6.260 Maus-Gene, die nur über OMA in die Datenbank kommen, ist kein Gensymbol vorhanden.
 - **Lücken bei Entrez-IDs:** 4.371 OMA-Paare haben auf einer Seite keine Entrez-ID. Sie lassen sich nicht mit BioGRID oder SNAP verknüpfen und werden nicht importiert.
 - **Zwei BioGRID-Versionen:** Die Angabe gibt tab3 aus 5.0.263 und MITAB aus 4.4.225 vor. Synthetic Growth Defect und Negative Genetic stammen nur aus MITAB 4.4.225 und haben daher keine Angabe zum Throughput.
-- **Speicherplatz:** Die Datenbank belegt in Oracle rund 80 MB, fast alles für `interaction`. Auf einem Schul-Account mit kleinem Speicherlimit kann das zu viel sein.
 - **Schwächere Evidenz überwiegt:** 90 % der Interaktionen sind Negative Genetic, fast alle aus Hochdurchsatz-Studien in der Hefe. Ein solches Paar ist nur ein Hinweis, kein SL-Beleg.
 - **Orthologie ist keine Garantie:** Ein in der Hefe gefundenes SL-Paar ist für den Menschen nur eine Hypothese, die im Labor bestätigt werden muss.
 - **Essentiality ist zellabhängig:** SNAP fasst mehrere Studien zusammen. In bestimmten Geweben kann sich die Essentiality unterscheiden.
